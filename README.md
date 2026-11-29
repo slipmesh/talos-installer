@@ -43,10 +43,12 @@ versions.env        every pin: kernel release, daemons image, pkgs, nftables, BI
 extensions/<name>/  overlaid onto the siderolabs/extensions checkout; router-bird and
                     router-bird-exporter are build stages of router
 pkgs/nftables-pkg/  overlaid onto the siderolabs/pkgs checkout, builds the static nft
+nft/Dockerfile      the static nft and its notices alone, for other images
 talos/*.patch       applied to the siderolabs/talos checkout the initramfs is built from, if any
 imager/Dockerfile   the stock imager with this release's kernels, for first-install disk images
 extensions/drm/amdgpu/ the amdgpu variant's extension, upstream's with talos-kernel's modules
-tests/              the imager image, the Talos build's tag and the amdgpu extension; CI runs them
+tests/              the imager image, the Talos build's tag, the amdgpu extension and the nft image;
+                    CI runs them
 docs/               per extension, and how the signed kernel gets in
 build/              (gitignored) the checkouts and the imager output
 ```
@@ -62,11 +64,13 @@ make check-pins                       # pins agree with KERNEL_RELEASE and its T
 make extensions TARGET_ARCH=amd64     # build and push the extensions, the variants' too
 make installer push TARGET_ARCH=amd64 # bake and push this arch's installer
 make installer-variants TARGET_ARCH=amd64 # bake and push this arch's installer variants
+make nft TARGET_ARCH=amd64            # build and push the image of the static nft
 make manifest                         # combine both arches into the tags nodes pull
 make imager                           # publish the imager with both arches' kernels from
                                       # build/kernels (vmlinuz-<arch>, initramfs-<arch>.xz)
 tests/imager.sh                       # check make imager with stand-in kernels
 TEST_REGISTRY=localhost:5000 tests/amdgpu.sh # build the amdgpu extension, compare its modules
+TEST_REGISTRY=localhost:5000 tests/nft.sh # build the nft image from a stand-in package
 ```
 
 Images go to `REGISTRY` (default `ghcr.io/slipmesh`) and are tagged `TAG`, by default
@@ -88,8 +92,9 @@ Pull requests and pushes check the pins and run `tests/`, and build nothing else
 merged release PR builds the extensions, the installer and its variants for both arches, each on a
 runner of its own arch, against a registry local to the job, publishes them to ghcr.io as
 `sha-<commit>`, merges each installer into a multi-arch `ghcr.io/slipmesh/<installer>:sha-<commit>`,
-publishes the imager with both arches' kernels as `ghcr.io/slipmesh/imager:sha-<commit>`, then
-retags the installers and the imager as the release and tags the commit. See
+publishes the imager with both arches' kernels as `ghcr.io/slipmesh/imager:sha-<commit>` and the
+static nft as `ghcr.io/slipmesh/talos-installer/nft:sha-<commit>` ([docs/nftables.md](docs/nftables.md)),
+then retags them all as the release and tags the commit. See
 [RELEASING.md](docs/RELEASING.md). Then, per node, with `talos-installer-<variant>` for a host that
 takes one:
 

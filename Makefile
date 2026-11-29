@@ -54,6 +54,9 @@ INSTALLER_EXTRA    ?=
 EXTENSION_IMAGES   := $(foreach e,$(EXTENSIONS) $(INSTALLER_EXTRA),$(REGISTRY)/$(e):$(TAG)-$(TARGET_ARCH))
 INSTALLERS         := talos-installer $(addprefix talos-installer-,$(INSTALLER_VARIANTS))
 NFTABLES_PKG_IMAGE := $(REGISTRY)/nftables-pkg:$(TAG)-$(TARGET_ARCH)
+# The static nft alone, for other images that run it.
+NFT_NAME           := talos-installer/nft
+NFT_IMAGE          := $(REGISTRY)/$(NFT_NAME):$(TAG)-$(TARGET_ARCH)
 INSTALLER_IMAGE    := $(REGISTRY)/$(INSTALLER_NAME):$(TAG)-$(TARGET_ARCH)
 MANIFEST_IMAGE     := $(REGISTRY)/$(INSTALLER_NAME):$(TAG)
 IMAGER_IMAGE       := $(REGISTRY)/imager:$(TAG)
@@ -123,6 +126,7 @@ print-config: ## Show the resolved pins and image names.
 	@echo "target arch      : $(TARGET_ARCH)"
 	@$(foreach e,$(EXTENSIONS),printf '%-17s: %s (%s)\n' '$(e)' '$(REGISTRY)/$(e):$(TAG)-$(TARGET_ARCH)' '$(VERSION_$(e))';)
 	@echo "nftables-pkg     : $(NFTABLES_PKG_IMAGE)"
+	@echo "nft              : $(NFT_IMAGE)"
 	@echo "installer        : $(INSTALLER_IMAGE)"
 	@echo "manifest         : $(MANIFEST_IMAGE)"
 
@@ -230,6 +234,12 @@ extension-%: checkout-extensions ## Build and push one extension: extension-amne
 
 extension-nftables: nftables-pkg
 
+.PHONY: nft
+nft: nftables-pkg ## Build and push the image of the static nft and its notices.
+	@echo "==> building $(NFT_IMAGE)"
+	@docker buildx build --platform=linux/$(TARGET_ARCH) --build-arg=NFTABLES_PKG=$(NFTABLES_PKG_IMAGE) \
+	  --tag=$(NFT_IMAGE) --push nft
+
 .PHONY: extensions
 extensions: $(addprefix extension-,$(EXTENSIONS) $(INSTALLER_VARIANTS)) ## Build and push the extensions, the variants' too.
 
@@ -299,16 +309,16 @@ installer-variants: $(addprefix installer-,$(INSTALLER_VARIANTS)) ## Bake and pu
 # The imager pulls the extensions from a container of its own, without the host's registry
 # credentials, so CI builds against a registry local to the job and copies the results out.
 .PHONY: publish
-publish: ## Copy this arch's extensions and installer from REGISTRY to PUBLISH_REGISTRY.
+publish: ## Copy this arch's extensions, installers and nft from REGISTRY to PUBLISH_REGISTRY.
 	@[ -n "$(PUBLISH_REGISTRY)" ] || { echo "PUBLISH_REGISTRY not set"; exit 1; }
-	@for name in $(EXTENSIONS) $(INSTALLER_VARIANTS) $(INSTALLERS); do \
+	@for name in $(EXTENSIONS) $(INSTALLER_VARIANTS) $(INSTALLERS) $(NFT_NAME); do \
 	  src=$(REGISTRY)/$$name:$(TAG)-$(TARGET_ARCH); dst=$(PUBLISH_REGISTRY)/$$name:$(TAG)-$(TARGET_ARCH); \
 	  docker pull -q "$$src" >/dev/null; docker tag "$$src" "$$dst"; docker push -q "$$dst"; \
 	done
 
 .PHONY: manifest
-manifest: ## Combine both arches' pushed installers, the variants' too, into the multi-arch tags nodes pull.
-	@$(foreach i,$(INSTALLERS),docker buildx imagetools create -t $(REGISTRY)/$(i):$(TAG) $(foreach a,$(ARCHS),$(REGISTRY)/$(i):$(TAG)-$(a));)
+manifest: ## Combine both arches' pushed installers, the variants' too, and nft into multi-arch tags.
+	@$(foreach i,$(INSTALLERS) $(NFT_NAME),docker buildx imagetools create -t $(REGISTRY)/$(i):$(TAG) $(foreach a,$(ARCHS),$(REGISTRY)/$(i):$(TAG)-$(a));)
 	@echo "upgrade a node with: talosctl -n <node> upgrade --image $(MANIFEST_IMAGE)"
 
 .PHONY: imager

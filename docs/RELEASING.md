@@ -32,8 +32,9 @@ while upstream ships patches for it.
 3. The pull request it opens changes only `CHANGELOG.md`. The push of the merge checks the pins
    again, so it does not wait on this pull request's. Merge it.
 4. Only this push builds: the extensions, the installer and its variants for both arches, pushed as
-   `talos-installer:sha-<commit>` and `talos-installer-<variant>:sha-<commit>`, and the imager with
-   both arches' kernels as `imager:sha-<commit>`. Once the build succeeds, each is retagged as
+   `talos-installer:sha-<commit>` and `talos-installer-<variant>:sha-<commit>`, the imager with
+   both arches' kernels as `imager:sha-<commit>`, and the static nft as
+   `talos-installer/nft:sha-<commit>`. Once the build succeeds, each is retagged as
    `<version>` by digest, the commit is tagged, and the GitHub Release is created, marked latest
    when it is the newest stable release, and pre-release for an alpha or beta. A failed build leaves
    no tag, so the same version can be released again after the fix. If a later step fails, Re-run

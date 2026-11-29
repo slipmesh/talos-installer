@@ -39,6 +39,18 @@ are used without modification; a `*.SOURCE` file beside each text names the rele
 source comes from. The `nftables` service runs `nft` as a separate process and is not linked with
 it.
 
+## `nft` for other images
+
+Each release also publishes the static `nft` alone, multi-arch, as
+`ghcr.io/slipmesh/talos-installer/nft:<release tag, + as ->`: `/nft`, and in `/licenses/` the
+license and `*.SOURCE` files above. An image that runs `nft` copies both, so the notices travel
+with the binary:
+
+```dockerfile
+COPY --from=ghcr.io/slipmesh/talos-installer/nft:<version> /nft /nft
+COPY --from=ghcr.io/slipmesh/talos-installer/nft:<version> /licenses /usr/share/licenses/nft
+```
+
 ## Machine config
 
 The `ExtensionServiceConfig` must be named `nftables`, with the template mounted at exactly
