@@ -28,6 +28,7 @@ client depends only on `allowed_ips`:
   road-warrior clients: the route is the "connected" signal.
 
 ```yaml
+interface_prefix: mesh-            # required: what the mesh links' names start with
 interfaces:
   - name: mesh-a1b2c3d4            # any valid Linux ifname
     listen_port: 51820
@@ -51,6 +52,10 @@ metrics:                           # optional; without it nothing listens
 
 `ext-awg` never generates or stores a private key; whoever renders machine config supplies every
 key.
+
+At start `ext-awg` removes each `amneziawg` interface whose name starts with `interface_prefix` and
+which the config does not name. An `amneziawg` interface of another prefix stays, whoever created
+it.
 
 Bind `metrics.listen` to the node's own mesh loopback address. That address exists only inside the
 overlay, and kubelet reports it as the node's `InternalIP`, so Prometheus reaches it through node
@@ -80,6 +85,7 @@ name: awg
 configFiles:
   - mountPath: /etc/talos-extensions/awg.yaml
     content: |
+      interface_prefix: mesh-
       interfaces:
         - name: mesh-a1b2c3d4
           # ...
