@@ -2,8 +2,8 @@
 # own run, and released. That build makes the extensions, the installer and its variants for both
 # arches, each on a runner of its own arch, against a registry local to the job, which the imager
 # pulls from, then copies them to ghcr.io as `sha-<commit>` for the release to retag, along with an
-# imager carrying both arches' kernels and `talos-installer/nft`, the static nft alone for other
-# images. nftables-pkg itself is never published.
+# imager carrying both arches' kernels. The same build publishes `talos-installer/nft`, the static
+# nft alone for other images; nftables-pkg itself is never published.
 name: CI
 
 on:

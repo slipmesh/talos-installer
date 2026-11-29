@@ -83,8 +83,8 @@ docker run -d -p 5000:5000 registry:3
 make extensions installer push TARGET_ARCH=amd64 REGISTRY=localhost:5000
 ```
 
-`make publish PUBLISH_REGISTRY=...` copies one arch's extensions and installer from `REGISTRY` to
-another registry under the same tags.
+`make publish PUBLISH_REGISTRY=...` copies one arch's extensions, installers and nft from
+`REGISTRY` to another registry under the same tags.
 
 ## CI and releases
 

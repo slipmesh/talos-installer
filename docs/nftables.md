@@ -42,9 +42,9 @@ it.
 ## `nft` for other images
 
 Each release also publishes the static `nft` alone, multi-arch, as
-`ghcr.io/slipmesh/talos-installer/nft:<release tag, + as ->`: `/nft`, and in `/licenses/` the
-license and `*.SOURCE` files above. An image that runs `nft` copies both, so the notices travel
-with the binary:
+`ghcr.io/slipmesh/talos-installer/nft:<version>`, the release tag with `+` as `-`: `/nft`, and in
+`/licenses/` the license and `*.SOURCE` files above. An image that runs `nft` copies both, so the
+notices travel with the binary:
 
 ```dockerfile
 COPY --from=ghcr.io/slipmesh/talos-installer/nft:<version> /nft /nft
