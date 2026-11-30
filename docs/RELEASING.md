@@ -32,13 +32,16 @@ while upstream ships patches for it.
 3. The pull request it opens changes only `CHANGELOG.md`. The push of the merge checks the pins
    again, so it does not wait on this pull request's. Merge it.
 4. Only this push builds: the extensions, the installer and its variants for both arches, pushed as
-   `talos-installer:sha-<commit>` and `talos-installer-<variant>:sha-<commit>`, and the imager with
-   both arches' kernels as `imager:sha-<commit>`. Once the build succeeds, each is retagged as
+   `talos-installer:sha-<commit>` and `talos-installer-<variant>:sha-<commit>`, the imager with
+   both arches' kernels as `imager:sha-<commit>`, and the static nft as
+   `talos-installer/nft:sha-<commit>`. Once the build succeeds, each is retagged as
    `<version>` by digest, the commit is tagged, and the GitHub Release is created, marked latest
    when it is the newest stable release, and pre-release for an alpha or beta. A failed build leaves
    no tag, so the same version can be released again after the fix. If a later step fails, Re-run
    failed jobs finishes the release while the run's artifacts last, 14 days; a push whose release
    commit is already tagged builds nothing.
+5. The first release that publishes `talos-installer/nft` creates that ghcr package private: set it
+   public in the package's settings before an image built elsewhere copies from it.
 
 Every other pull request and push checks the pins, runs `tests/` and builds nothing else.
 
