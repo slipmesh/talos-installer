@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.15.0-beta.0+sm.7] - 2026-11-30
+
+### Added ✨
+
+- Publish the static nft as talos-installer/nft (#71)
+
 ## [1.15.0-beta.0+sm.6] - 2026-11-30
 
 ### Breaking changes 💥
