@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.15.0-beta.0+sm.6] - 2026-11-30
+
+### Breaking changes 💥
+
+- Take the daemons from talos-extensions v1.15.0-beta.0+sm.8 (#72)
+
+### Documentation 📚
+
+- Give the awg config its interface prefix (#70)
+
 ## [1.15.0-beta.0+sm.5] - 2026-11-27
 
 ### Build system 🛠️
