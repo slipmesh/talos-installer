@@ -4,8 +4,8 @@ Pure userspace, no kernel module. Three binaries, in `/usr/local/lib/containers/
 
 - `router`, the `ext-router` extension service, built in
   [talos-extensions](https://github.com/slipmesh/talos-extensions). It renders BIRD's config
-  (OSPFv3 over mesh links, full-mesh iBGP over loopbacks, bypass routes) and reloads it over BIRD's
-  control socket.
+  (OSPFv3 over mesh links, full-mesh iBGP over loopbacks) at startup, spawns `bird`, and tells it
+  to reconfigure over its control socket when a protocol stays down.
 - `bird`, a fully static BIRD built here from the unmodified upstream tag `BIRD_REV`, which
   `router` spawns. It is built against glibc on Ubuntu: BIRD 3's own test suite dies with SIGILL
   in a static musl build. No BIRD client ships: the control socket, `/run/bird.ctl` in the
@@ -39,23 +39,11 @@ learn: ["198.51.100.0/24"]           # kernel routes inside these are re-announc
 announce:
   - net: "10.96.0.0/12"
     label: "k8s-services"
-bypass:                             # optional, resolved live
-  refresh_interval_secs: 86400
-  include:
-    - kind: asn
-      label: "some vendor"
-      asns: ["AS15169"]
-  exclude:
-    - kind: literal
-      prefixes: [{net: "10.0.0.0/8"}]
 ```
 
-Nothing excludes this node's or a peer's own public endpoint from `bypass` automatically: if
-`bypass.include` could cover one, list it in `bypass.exclude`.
-
 BIRD's config is a second file, `router.conf.j2`, a minijinja template of `router.yaml` that
-`ext-router` renders at startup and on every bypass refresh. It ships none of its own and exits
-without one; talos-extensions' `router/templates/router.conf.j2` is the reference template.
+`ext-router` renders at startup. It ships none of its own and exits without one; talos-extensions'
+`router/templates/router.conf.j2` is the reference template.
 
 ## Machine config
 
