@@ -89,6 +89,4 @@ needed.
 - `talosctl -n <node> logs ext-awg`; with `logToConsole: true` its output is in `dmesg` as well.
 - `talosctl -n <node> get links` and `get addresses`: every configured interface.
 - `curl http://<mesh loopback>:<port>/metrics`: last handshakes
-  (`slipmesh_awg_peer_last_handshake_seconds`), per-peer traffic. Prefer it to `talosctl get
-  routes`, which can disagree with the kernel's table; `/proc/net/route` on the node is the table
-  itself.
+  (`slipmesh_awg_peer_last_handshake_seconds`), per-peer traffic.
