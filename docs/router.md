@@ -30,7 +30,7 @@ and commit and glibc's Ubuntu source package. All are used without modification.
 ```yaml
 node:
   loopback_addresses: ["192.0.2.1/32", "2001:db8::1/128"]   # exactly one IPv4 and one IPv6
-bgp_as: 64512
+bgp_as: 64496
 bgp_peers:                          # every other mesh node; a single bare IPv6 address each
   - name: node-b
     address: 2001:db8::2
