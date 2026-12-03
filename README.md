@@ -48,7 +48,8 @@ talos/*.patch       applied to the siderolabs/talos checkout the initramfs is bu
 imager/Dockerfile   the stock imager with this release's kernels, for first-install disk images
 extensions/drm/amdgpu/ the amdgpu variant's extension, upstream's with talos-kernel's modules
 tests/              the imager image, the Talos build's tag, the amdgpu and daemon extensions and
-                    the nft image; CI runs them
+                    the nft image; CI runs them, daemons.sh only on a pull request that changes
+                    the packaging
 docs/               per extension, and how the signed kernel gets in
 build/              (gitignored) the checkouts and the imager output
 ```
@@ -89,12 +90,12 @@ make extensions installer push TARGET_ARCH=amd64 REGISTRY=localhost:5000
 
 ## CI and releases
 
-Pull requests and pushes check the pins and run `tests/`. A pull request that changes `extensions/`,
-`pkgs/`, `versions.env` or the `Makefile` also builds the extensions of the daemons, without
-publishing them. Nothing else is built until the push of a merged release PR, which builds the
-extensions, the installer and its variants for both arches, each on a runner of its own arch,
-against a registry local to the job, publishes them to ghcr.io as
-`sha-<commit>`, merges each installer into a multi-arch `ghcr.io/slipmesh/<installer>:sha-<commit>`,
+Pull requests and pushes check the pins and run `tests/` but `tests/daemons.sh`. That one, which
+builds the extensions of the daemons without publishing them, runs only on a pull request that
+changes `extensions/`, `pkgs/`, `versions.env` or the `Makefile`. Nothing else is built until the
+push of a merged release PR, which builds the extensions, the installer and its variants for both
+arches, each on a runner of its own arch, against a registry local to the job, publishes them to
+ghcr.io as `sha-<commit>`, merges each installer into a multi-arch `ghcr.io/slipmesh/<installer>:sha-<commit>`,
 publishes the imager with both arches' kernels as `ghcr.io/slipmesh/imager:sha-<commit>` and the
 static nft as `ghcr.io/slipmesh/talos-installer/nft:sha-<commit>` ([docs/nftables.md](docs/nftables.md)),
 then retags them all as the release and tags the commit. See

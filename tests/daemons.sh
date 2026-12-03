@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `make extension-<name>` for every extension that packages a daemon from DAEMONS_IMAGE, against a
+# `make extension-<name>` for every extension that installs a daemon's service spec, against a
 # registry the test runs: a pin and the pkg.yaml that copies from it are built together before a
 # release builds them. Each extension carries its daemon's spec under its own name, and the
 # entrypoint that spec runs.
@@ -14,7 +14,8 @@ check() {
 }
 
 [ -n "${TEST_REGISTRY:-}" ] || { echo "skip: no TEST_REGISTRY"; exit 0; }
-daemons=$(grep -l 'BUILD_ARG_DAEMONS' extensions/*/pkg.yaml | xargs -n1 dirname | xargs -n1 basename)
+daemons=$(grep -l 'etc/containers/' extensions/*/pkg.yaml | sed 's|^extensions/\(.*\)/pkg.yaml$|\1|')
+[ -n "$daemons" ] || { echo "FAIL no extension installs a service spec"; exit 1; }
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

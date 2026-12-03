@@ -43,9 +43,9 @@ while upstream ships patches for it.
 5. The first release that publishes `talos-installer/nft` creates that ghcr package private: set it
    public in the package's settings before an image built elsewhere copies from it.
 
-Every other pull request and push checks the pins and runs `tests/`; a pull request that changes
-`extensions/`, `pkgs/`, `versions.env` or the `Makefile` also builds the extensions of the daemons,
-without publishing them.
+Every other pull request and push checks the pins and runs `tests/` but `tests/daemons.sh`, which
+builds the extensions of the daemons without publishing them, and runs only on a pull request that
+changes `extensions/`, `pkgs/`, `versions.env` or the `Makefile`.
 
 ## Branching a new line
 
