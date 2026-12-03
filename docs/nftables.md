@@ -32,9 +32,10 @@ older Kubernetes need nft held below 1.1.3.
 
 `nft` is static, so the extension distributes nftables and libnftnl (GPL-2.0-or-later), libmnl
 (LGPL-2.1-or-later) and musl (MIT) inside it. Their license texts ship in
-`/usr/local/share/licenses/nftables/`: `COPYING` from each netfilter.org tarball and `COPYRIGHT`
-from the musl release tarball `MUSL_VERSION` pins. musl itself is linked from the tools image
-`PKGS` selects, so the package's test fails when that image's musl is not `MUSL_VERSION`. All four
+`/usr/local/share/licenses/nftables/`: `COPYING` from each netfilter.org tarball, and the
+`COPYRIGHT` of the musl release `MUSL_VERSION` names, kept in `pkgs/nftables-pkg/musl.COPYRIGHT`.
+musl itself is linked from the tools image `PKGS` selects, so the package's test fails when that
+image's musl is not `MUSL_VERSION`. All four
 are used without modification; a `*.SOURCE` file beside each text names the release and where its
 source comes from. The `nftables` service runs `nft` as a separate process and is not linked with
 it.
