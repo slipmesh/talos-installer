@@ -11,7 +11,7 @@ steps:
   - install:
       - |
         mkdir -p /rootfs/usr/local/lib/containers/awg /rootfs/usr/local/etc/containers
-        install -m 0755 /usr/local/bin/mesh /rootfs/usr/local/lib/containers/awg/awg
+        install -m 0755 /usr/local/bin/awg /rootfs/usr/local/lib/containers/awg/awg
         cp /usr/local/etc/containers/awg.yaml /rootfs/usr/local/etc/containers/awg.yaml
         mkdir -p /rootfs/usr/local/share/licenses/awg
         cp -r /usr/share/licenses/talos-extensions /rootfs/usr/local/share/licenses/awg/
