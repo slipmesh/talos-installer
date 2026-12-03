@@ -101,8 +101,9 @@ steps:
         for component in nftables libnftnl libmnl musl; do
           expect "$component.SOURCE" "^$component "
         done
-        # musl's text comes from a tarball pinned in versions.env, while the libc.a that nft
-        # links comes from the tools image PKGS selects; a PKGS bump must not ship a stale text.
+        # musl's text is pkgs/nftables-pkg/musl.COPYRIGHT, replaced with a MUSL_VERSION change,
+        # while the libc.a that nft links comes from the tools image PKGS selects; this check holds
+        # MUSL_VERSION to that image's musl, so a PKGS bump cannot ship a stale text.
         # The loader exits non-zero when run bare, so its banner is captured before matching.
         loader=$(/lib/ld-musl-*.so.1 2>&1 || true)
         grep -qx 'Version {{ .BUILD_ARG_MUSL_VERSION }}' <<<"$loader" \
