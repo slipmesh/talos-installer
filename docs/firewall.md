@@ -1,11 +1,11 @@
-# The `nftables` extension
+# The `firewall` extension
 
-Pure userspace, no kernel module. Two binaries, in `/usr/local/lib/containers/nftables/`:
+Pure userspace, no kernel module. Two binaries, in `/usr/local/lib/containers/firewall/`:
 
-- `nftables`, the extension service, built in
-  [talos-extensions](https://github.com/slipmesh/talos-extensions); its README, `nftables`
+- `firewall`, the extension service, built in
+  [talos-extensions](https://github.com/slipmesh/talos-extensions); its README, `firewall`
   section, documents the config and the reference ruleset template. It renders the ruleset
-  template `/etc/talos-extensions/nftables.conf.j2` with values only the running node knows, such
+  template `/etc/talos-extensions/firewall.conf.j2` with values only the running node knows, such
   as its uplinks, applies it, renders and applies it again when the uplinks change, and keeps
   watching with `nft monitor`: a first iptables-nft bootstrap around kubelet and kube-proxy startup
   can remove its tables in a boot-time race, and it then reapplies them.
@@ -36,7 +36,7 @@ older Kubernetes need nft held below 1.1.3.
 from the musl release tarball `MUSL_VERSION` pins. musl itself is linked from the tools image
 `PKGS` selects, so the package's test fails when that image's musl is not `MUSL_VERSION`. All four
 are used without modification; a `*.SOURCE` file beside each text names the release and where its
-source comes from. The `nftables` service runs `nft` as a separate process and is not linked with
+source comes from. The `firewall` service runs `nft` as a separate process and is not linked with
 it.
 
 ## `nft` for other images
@@ -53,17 +53,17 @@ COPY --from=ghcr.io/slipmesh/talos-installer/nft:<version> /licenses /usr/share/
 
 ## Machine config
 
-The `ExtensionServiceConfig` must be named `nftables`, with the template mounted at exactly
-`/etc/talos-extensions/nftables.conf.j2`. The route classes and vars the template reads come from
+The `ExtensionServiceConfig` must be named `firewall`, with the template mounted at exactly
+`/etc/talos-extensions/firewall.conf.j2`. The route classes and vars the template reads come from
 `/etc/talos-extensions/firewall.yaml` in the same config; without it the service does not start.
 `slipmesh-taloscfg` writes both:
 
 ```yaml
 apiVersion: v1alpha1
 kind: ExtensionServiceConfig
-name: nftables
+name: firewall
 configFiles:
-  - mountPath: /etc/talos-extensions/nftables.conf.j2
+  - mountPath: /etc/talos-extensions/firewall.conf.j2
     content: |
       table inet slipmesh {
         # ...
@@ -76,5 +76,5 @@ configFiles:
 
 ## Verifying on a node
 
-- `talosctl -n <node> get extensions`: `nftables`.
-- `talosctl -n <node> service ext-nftables` and `talosctl -n <node> logs ext-nftables`.
+- `talosctl -n <node> get extensions`: `firewall`.
+- `talosctl -n <node> service ext-firewall` and `talosctl -n <node> logs ext-firewall`.

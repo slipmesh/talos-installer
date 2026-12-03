@@ -1,7 +1,7 @@
-# The `awg` extension service, which brings up the AmneziaWG interfaces the amneziawg module
+# The `mesh` extension service, which brings up the AmneziaWG interfaces the amneziawg module
 # provides. Its binary and its extension-service spec both come from the pinned daemons image, so
 # they are always from the same talos-extensions commit.
-name: awg
+name: mesh
 variant: scratch
 shell: /bin/bash
 dependencies:
@@ -10,17 +10,17 @@ dependencies:
 steps:
   - install:
       - |
-        mkdir -p /rootfs/usr/local/lib/containers/awg /rootfs/usr/local/etc/containers
-        install -m 0755 /usr/local/bin/awg /rootfs/usr/local/lib/containers/awg/awg
-        cp /usr/local/etc/containers/awg.yaml /rootfs/usr/local/etc/containers/awg.yaml
-        mkdir -p /rootfs/usr/local/share/licenses/awg
-        cp -r /usr/share/licenses/talos-extensions /rootfs/usr/local/share/licenses/awg/
+        mkdir -p /rootfs/usr/local/lib/containers/mesh /rootfs/usr/local/etc/containers
+        install -m 0755 /usr/local/bin/mesh /rootfs/usr/local/lib/containers/mesh/mesh
+        cp /usr/local/etc/containers/mesh.yaml /rootfs/usr/local/etc/containers/mesh.yaml
+        mkdir -p /rootfs/usr/local/share/licenses/mesh
+        cp -r /usr/share/licenses/talos-extensions /rootfs/usr/local/share/licenses/mesh/
     test:
       - |
         # The daemon links crates, the Rust standard library and musl statically, and their
         # licenses hold only if the notices reach the node with it.
         for notice in THIRD-PARTY-NOTICES COPYRIGHT-rust-std.html COPYRIGHT-musl; do
-          file=/rootfs/usr/local/share/licenses/awg/talos-extensions/$notice
+          file=/rootfs/usr/local/share/licenses/mesh/talos-extensions/$notice
           test -s "$file" || { echo "missing $file"; exit 1; }
         done
       - |

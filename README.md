@@ -5,10 +5,10 @@ installer image that nodes upgrade to:
 
 | extension | carries | docs |
 | --- | --- | --- |
-| `amneziawg` | the AmneziaWG kernel module, signed in talos-kernel | [awg.md](docs/awg.md) |
-| `awg` | `ext-awg`, which brings up the AmneziaWG interfaces | [awg.md](docs/awg.md) |
+| `amneziawg` | the AmneziaWG kernel module, signed in talos-kernel | [mesh.md](docs/mesh.md) |
+| `mesh` | `ext-mesh`, which brings up the AmneziaWG interfaces | [mesh.md](docs/mesh.md) |
 | `router` | `ext-router` with a static BIRD and bird_exporter | [router.md](docs/router.md) |
-| `nftables` | the nftables ruleset service with a static `nft` | [nftables.md](docs/nftables.md) |
+| `firewall` | the nftables ruleset service with a static `nft` | [firewall.md](docs/firewall.md) |
 
 A host with hardware the fleet lacks takes an installer variant, `talos-installer-<variant>`: the
 same installer with one more extension.
@@ -22,8 +22,8 @@ The inputs come by pin from two other repositories, built there and never rebuil
 - [talos-kernel](https://github.com/slipmesh/talos-kernel): the signed kernel and the
   `amneziawg-pkg` module package, named by `KERNEL_RELEASE`. See
   [kernel-signing.md](docs/kernel-signing.md) for how both reach the installer untouched.
-- [talos-extensions](https://github.com/slipmesh/talos-extensions): the `awg`, `router` and
-  `nftables` daemons with their extension-service specs, in the image `DAEMONS_IMAGE` pins by
+- [talos-extensions](https://github.com/slipmesh/talos-extensions): the `mesh`, `router` and
+  `firewall` daemons with their extension-service specs, in the image `DAEMONS_IMAGE` pins by
   digest.
 
 The extensions are built with siderolabs/extensions' own bldr pipeline, at the tag of the Talos
@@ -93,7 +93,7 @@ merged release PR builds the extensions, the installer and its variants for both
 runner of its own arch, against a registry local to the job, publishes them to ghcr.io as
 `sha-<commit>`, merges each installer into a multi-arch `ghcr.io/slipmesh/<installer>:sha-<commit>`,
 publishes the imager with both arches' kernels as `ghcr.io/slipmesh/imager:sha-<commit>` and the
-static nft as `ghcr.io/slipmesh/talos-installer/nft:sha-<commit>` ([docs/nftables.md](docs/nftables.md)),
+static nft as `ghcr.io/slipmesh/talos-installer/nft:sha-<commit>` ([docs/firewall.md](docs/firewall.md)),
 then retags them all as the release and tags the commit. See
 [RELEASING.md](docs/RELEASING.md). Then, per node, with `talos-installer-<variant>` for a host that
 takes one:
