@@ -47,8 +47,9 @@ nft/Dockerfile      the static nft and its notices alone, for other images
 talos/*.patch       applied to the siderolabs/talos checkout the initramfs is built from, if any
 imager/Dockerfile   the stock imager with this release's kernels, for first-install disk images
 extensions/drm/amdgpu/ the amdgpu variant's extension, upstream's with talos-kernel's modules
-tests/              the imager image, the Talos build's tag, the amdgpu extension and the nft image;
-                    CI runs them
+tests/              the imager image, the Talos build's tag, the amdgpu and daemon extensions and
+                    the nft image; CI runs them, daemons.sh only on a pull request that changes
+                    the packaging
 docs/               per extension, and how the signed kernel gets in
 build/              (gitignored) the checkouts and the imager output
 ```
@@ -71,6 +72,7 @@ make imager                           # publish the imager with both arches' ker
 tests/imager.sh                       # check make imager with stand-in kernels
 TEST_REGISTRY=localhost:5000 tests/amdgpu.sh # build the amdgpu extension, compare its modules
 TEST_REGISTRY=localhost:5000 tests/nft.sh # build the nft image from a stand-in package
+TEST_REGISTRY=localhost:5000 tests/daemons.sh # build the extensions of DAEMONS_IMAGE's daemons
 ```
 
 Images go to `REGISTRY` (default `ghcr.io/slipmesh`) and are tagged `TAG`, by default
@@ -88,10 +90,12 @@ make extensions installer push TARGET_ARCH=amd64 REGISTRY=localhost:5000
 
 ## CI and releases
 
-Pull requests and pushes check the pins and run `tests/`, and build nothing else. Only the push of a
-merged release PR builds the extensions, the installer and its variants for both arches, each on a
-runner of its own arch, against a registry local to the job, publishes them to ghcr.io as
-`sha-<commit>`, merges each installer into a multi-arch `ghcr.io/slipmesh/<installer>:sha-<commit>`,
+Pull requests and pushes check the pins and run `tests/` but `tests/daemons.sh`. That one, which
+builds the extensions of the daemons without publishing them, runs only on a pull request that
+changes `extensions/`, `pkgs/`, `versions.env` or the `Makefile`. Nothing else is built until the
+push of a merged release PR, which builds the extensions, the installer and its variants for both
+arches, each on a runner of its own arch, against a registry local to the job, publishes them to
+ghcr.io as `sha-<commit>`, merges each installer into a multi-arch `ghcr.io/slipmesh/<installer>:sha-<commit>`,
 publishes the imager with both arches' kernels as `ghcr.io/slipmesh/imager:sha-<commit>` and the
 static nft as `ghcr.io/slipmesh/talos-installer/nft:sha-<commit>` ([docs/firewall.md](docs/firewall.md)),
 then retags them all as the release and tags the commit. See
@@ -110,7 +114,9 @@ talosctl -n <node> upgrade --image ghcr.io/slipmesh/talos-installer:<release tag
   carries the fix.
 - **Daemons:** set `DAEMONS_IMAGE` to a newer `ghcr.io/slipmesh/talos-extensions` tag with its
   digest, from `docker buildx imagetools inspect <image>:<tag>`.
-- **nftables, libnftnl, libmnl, musl:** set the version, run `make hashes`, paste the values back.
+- **nftables, libnftnl, libmnl:** set the version, run `make hashes`, paste the values back.
+- **musl:** follows the tools image `PKGS` selects: set `MUSL_VERSION` and replace
+  `pkgs/nftables-pkg/musl.COPYRIGHT` with that release's `COPYRIGHT`.
 - **BIRD:** set `BIRD_REV` and `BIRD_COMMIT`, the commit that tag names upstream.
 
 ## Verifying a build

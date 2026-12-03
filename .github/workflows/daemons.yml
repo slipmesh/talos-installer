@@ -1,0 +1,42 @@
+# Builds the extensions that package the daemons from DAEMONS_IMAGE, as a release does, on a pull
+# request that can change what they copy out of it.
+name: Daemon extensions
+
+on:
+  pull_request:
+    paths:
+      - extensions/**
+      - pkgs/**
+      - versions.env
+      - Makefile
+      - tests/daemons.sh
+      - .github/workflows/daemons.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  daemons:
+    runs-on: ubuntu-26.04
+    services:
+      registry:
+        image: registry:3
+        ports: ["5000:5000"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: network=host
+          buildkitd-config-inline: |
+            [registry."localhost:5000"]
+              http = true
+              insecure = true
+      - run: tests/daemons.sh
+        env:
+          TEST_REGISTRY: localhost:5000
