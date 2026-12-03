@@ -110,7 +110,9 @@ talosctl -n <node> upgrade --image ghcr.io/slipmesh/talos-installer:<release tag
   carries the fix.
 - **Daemons:** set `DAEMONS_IMAGE` to a newer `ghcr.io/slipmesh/talos-extensions` tag with its
   digest, from `docker buildx imagetools inspect <image>:<tag>`.
-- **nftables, libnftnl, libmnl, musl:** set the version, run `make hashes`, paste the values back.
+- **nftables, libnftnl, libmnl:** set the version, run `make hashes`, paste the values back.
+- **musl:** follows the tools image `PKGS` selects: set `MUSL_VERSION` and replace
+  `pkgs/nftables-pkg/musl.COPYRIGHT` with that release's `COPYRIGHT`.
 - **BIRD:** set `BIRD_REV` and `BIRD_COMMIT`, the commit that tag names upstream.
 
 ## Verifying a build
