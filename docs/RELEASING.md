@@ -40,8 +40,10 @@ while upstream ships patches for it.
    no tag, so the same version can be released again after the fix. If a later step fails, Re-run
    failed jobs finishes the release while the run's artifacts last, 14 days; a push whose release
    commit is already tagged builds nothing.
-5. The first release that publishes `talos-installer/nft` creates that ghcr package private: set it
-   public in the package's settings before an image built elsewhere copies from it.
+5. The first release that publishes an image creates its ghcr package private: set it public in the
+   package's settings. `mesh` and `firewall`, which the imager's `dev.slipmesh.extensions` labels
+   name, before a disk image is built with them; `talos-installer/nft` before an image built
+   elsewhere copies from it.
 
 Every other pull request and push checks the pins and runs `tests/` but `tests/daemons.sh`, which
 builds the extensions of the daemons without publishing them, and runs only on a pull request that
