@@ -55,8 +55,8 @@ COPY --from=ghcr.io/slipmesh/talos-installer/nft:<version> /licenses /usr/share/
 
 The `ExtensionServiceConfig` must be named `nftables`, with the template mounted at exactly
 `/etc/talos-extensions/nftables.conf.j2`. The route classes and vars the template reads come from
-an optional `/etc/talos-extensions/firewall.yaml` in the same config; `slipmesh-taloscfg` writes
-both:
+`/etc/talos-extensions/firewall.yaml` in the same config; without it the service does not start.
+`slipmesh-taloscfg` writes both:
 
 ```yaml
 apiVersion: v1alpha1
@@ -68,6 +68,10 @@ configFiles:
       table inet slipmesh {
         # ...
       }
+  - mountPath: /etc/talos-extensions/firewall.yaml
+    content: |
+      classes: {}
+      vars: {}
 ```
 
 ## Verifying on a node

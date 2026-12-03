@@ -32,6 +32,7 @@ interfaces:
     peers:
       - public_key: "...base64..."
         endpoint: "203.0.113.7:51820"  # omit for a peer behind NAT
+        persistent_keepalive: 25       # seconds; left out, none is sent
         name: node-b                   # display only: the peer_name metric label
 metrics:                           # optional; without it nothing listens
   listen: "192.0.2.4:9586"
