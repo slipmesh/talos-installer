@@ -1,4 +1,4 @@
-# Builds the slipmesh Talos system extensions (amneziawg, awg, router, nftables) with
+# Builds the slipmesh Talos system extensions (amneziawg, mesh, router, firewall) with
 # siderolabs/extensions' own bldr pipeline, then bakes them with talos-kernel's signed kernel into
 # a Talos installer image. See README.
 #
@@ -44,7 +44,7 @@ DAEMONS_DIGEST := $(lastword $(subst @sha256:, ,$(DAEMONS_IMAGE)))
 # node may already have pulled.
 TAG ?= sha-$(shell git rev-parse HEAD 2>/dev/null)
 
-EXTENSIONS         := amneziawg awg router nftables
+EXTENSIONS         := amneziawg mesh router firewall
 # An installer variant talos-installer-<v> carries extension <v> on top of EXTENSIONS, for the hosts
 # with the hardware it drives; `make installer-<v>` bakes one through INSTALLER_NAME and
 # INSTALLER_EXTRA.
@@ -66,9 +66,9 @@ ARCHS              := amd64 arm64
 # uses, and `<hex>-v<talos>[-<suffix>]`, whose hex here is the daemons image digest.
 DAEMONS_SHORT     := $(shell printf '%.12s' '$(DAEMONS_DIGEST)')
 VERSION_amneziawg := $(patsubst v%,%,$(AWG_REF))-$(TALOS_VERSION)
-VERSION_awg       := $(DAEMONS_SHORT)-$(TALOS_VERSION)
+VERSION_mesh      := $(DAEMONS_SHORT)-$(TALOS_VERSION)
 VERSION_router    := $(DAEMONS_SHORT)-$(TALOS_VERSION)-bird$(BIRD_VERSION)
-VERSION_nftables  := $(DAEMONS_SHORT)-$(TALOS_VERSION)-nft$(NFTABLES_VERSION)
+VERSION_firewall  := $(DAEMONS_SHORT)-$(TALOS_VERSION)-nft$(NFTABLES_VERSION)
 
 # bldr renders every pkg.yaml in the tree whichever target it builds, so each build gets them all.
 EXTENSION_ARGS := --build-arg=KERNEL=$(KERNEL_IMAGE) \
@@ -227,12 +227,12 @@ nftables-pkg: checkout-pkgs ## Build the static nft and push it to REGISTRY.
 	@$(MAKE) -C $(PKGS_DIR) docker-nftables-pkg PLATFORM=linux/$(TARGET_ARCH) \
 	  TARGET_ARGS="--tag=$(NFTABLES_PKG_IMAGE) --push=true $(NFTABLES_PKG_ARGS)"
 
-extension-%: checkout-extensions ## Build and push one extension: extension-amneziawg, -awg, -router, -nftables.
+extension-%: checkout-extensions ## Build and push one extension: extension-amneziawg, -mesh, -router, -firewall.
 	@echo "==> building $(REGISTRY)/$*:$(TAG)-$(TARGET_ARCH) ($(VERSION_$*))"
 	@$(MAKE) -C $(EXTENSIONS_DIR) docker-$* PLATFORM=linux/$(TARGET_ARCH) \
 	  TARGET_ARGS="--tag=$(REGISTRY)/$*:$(TAG)-$(TARGET_ARCH) --push=true $(EXTENSION_ARGS) --build-arg=VERSION=$(VERSION_$*)"
 
-extension-nftables: nftables-pkg
+extension-firewall: nftables-pkg
 
 .PHONY: nft
 nft: nftables-pkg ## Build and push the image of the static nft and its notices.

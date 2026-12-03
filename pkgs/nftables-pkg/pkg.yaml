@@ -27,7 +27,7 @@ steps:
       - |
         mkdir -p /src/nftables
         tar -xf nftables.tar.xz --strip-components=1 -C /src/nftables
-    # siderolabs/pkgs builds all three, but dynamically linked, and the nftables extension stages
+    # siderolabs/pkgs builds all three, but dynamically linked, and the firewall extension stages
     # no shared libraries beside `nft`: it has to be fully static. libmnl and libnftnl are built
     # only as static archives for it to link against and never reach /rootfs.
     build:

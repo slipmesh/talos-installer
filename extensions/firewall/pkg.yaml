@@ -1,10 +1,10 @@
-# The `nftables` extension service: a one-shot ruleset loader and the static `nft` it drives.
+# The `firewall` extension service: a one-shot ruleset loader and the static `nft` it drives.
 # `nft` comes from nftables-pkg (pkgs/nftables-pkg), built in a siderolabs/pkgs checkout; the
 # daemon and its extension-service spec come from the pinned daemons image.
 #
 # `name:` must equal manifest.yaml.tmpl's metadata.name: extensions-validator fails the build on
 # "pkg name does not match extension name" otherwise.
-name: nftables
+name: firewall
 variant: scratch
 shell: /bin/bash
 dependencies:
@@ -14,19 +14,20 @@ dependencies:
 steps:
   - install:
       - |
-        mkdir -p /rootfs/usr/local/lib/containers/nftables /rootfs/usr/local/etc/containers
-        cp /usr/bin/nft /rootfs/usr/local/lib/containers/nftables/nft
+        mkdir -p /rootfs/usr/local/lib/containers/firewall /rootfs/usr/local/etc/containers
+        cp /usr/bin/nft /rootfs/usr/local/lib/containers/firewall/nft
         mkdir -p /rootfs/usr/local/share/licenses
         cp -r /usr/local/share/licenses/nftables /rootfs/usr/local/share/licenses/
-        install -m 0755 /usr/local/bin/nftables /rootfs/usr/local/lib/containers/nftables/nftables
-        cp /usr/local/etc/containers/nftables.yaml /rootfs/usr/local/etc/containers/nftables.yaml
-        cp -r /usr/share/licenses/talos-extensions /rootfs/usr/local/share/licenses/nftables/
+        install -m 0755 /usr/local/bin/firewall /rootfs/usr/local/lib/containers/firewall/firewall
+        cp /usr/local/etc/containers/firewall.yaml /rootfs/usr/local/etc/containers/firewall.yaml
+        mkdir -p /rootfs/usr/local/share/licenses/firewall
+        cp -r /usr/share/licenses/talos-extensions /rootfs/usr/local/share/licenses/firewall/
     test:
       - |
         # The daemon links crates, the Rust standard library and musl statically, and their
         # licenses hold only if the notices reach the node with it.
         for notice in THIRD-PARTY-NOTICES COPYRIGHT-rust-std.html COPYRIGHT-musl; do
-          file=/rootfs/usr/local/share/licenses/nftables/talos-extensions/$notice
+          file=/rootfs/usr/local/share/licenses/firewall/talos-extensions/$notice
           test -s "$file" || { echo "missing $file"; exit 1; }
         done
       - |

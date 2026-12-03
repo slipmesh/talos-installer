@@ -1,10 +1,10 @@
-# AmneziaWG: the `amneziawg` and `awg` extensions
+# AmneziaWG: the `amneziawg` and `mesh` extensions
 
 Two extensions work together:
 
 - `amneziawg` carries the signed kernel module (see [kernel-signing.md](kernel-signing.md)). It
   only loads when machine config asks for it in `machine.kernel.modules`.
-- `awg` carries the `ext-awg` extension service, which creates and configures the AmneziaWG
+- `mesh` carries the `ext-mesh` extension service, which creates and configures the AmneziaWG
   interfaces of the node's mesh links. Without it the module loads and no interface comes up.
 
 The module is GPL-2.0; its license text ships beside it in
@@ -38,23 +38,23 @@ metrics:                           # optional; without it nothing listens
   listen: "192.0.2.4:9586"
 ```
 
-`ext-awg` never generates or stores a private key; whoever renders machine config supplies every
+`ext-mesh` never generates or stores a private key; whoever renders machine config supplies every
 key.
 
-At start `ext-awg` removes each `amneziawg` interface whose name starts with `interface_prefix` and
+At start `ext-mesh` removes each `amneziawg` interface whose name starts with `interface_prefix` and
 which the config does not name. An `amneziawg` interface of another prefix stays, whoever created
 it.
 
 Bind `metrics.listen` to the node's own mesh loopback address. That address exists only inside the
 overlay, and kubelet reports it as the node's `InternalIP`, so Prometheus reaches it through node
 discovery. Another extension brings the address up, so the socket is bound with `IP_FREEBIND` and
-starts answering once it appears. Series are `slipmesh_awg_*`, labelled `interface`, `kind`, `peer`
-and `peer_name`; private keys and endpoints never appear.
+starts answering once it appears. Series are `slipmesh_mesh_*`, labelled `interface`, `peer` and
+`peer_name`; private keys and endpoints never appear.
 
 ## Machine config
 
-The `ExtensionServiceConfig` must be named `awg`, and its file must be mounted at exactly
-`/etc/talos-extensions/awg.yaml`, the path `ext-awg` reads:
+The `ExtensionServiceConfig` must be named `mesh`, and its file must be mounted at exactly
+`/etc/talos-extensions/mesh.yaml`, the path `ext-mesh` reads:
 
 ```yaml
 machine:
@@ -63,15 +63,15 @@ machine:
       - name: amneziawg
   sysctls:
     # Keeps a static address, an interface's IPv6 link-local in particular, across a down/up.
-    # ext-awg creates its interfaces after boot and cannot write /proc/sys itself, so the
+    # ext-mesh creates its interfaces after boot and cannot write /proc/sys itself, so the
     # default template is set instead; the kernel copies it into every new interface.
     net.ipv6.conf.default.keep_addr_on_down: "1"
 ---
 apiVersion: v1alpha1
 kind: ExtensionServiceConfig
-name: awg
+name: mesh
 configFiles:
-  - mountPath: /etc/talos-extensions/awg.yaml
+  - mountPath: /etc/talos-extensions/mesh.yaml
     content: |
       interface_prefix: mesh-
       interfaces:
@@ -79,15 +79,15 @@ configFiles:
           # ...
 ```
 
-`talosctl apply-config` with a changed document restarts `ext-awg` with the new config, no reboot
+`talosctl apply-config` with a changed document restarts `ext-mesh` with the new config, no reboot
 needed.
 
 ## Verifying on a node
 
-- `talosctl -n <node> get extensions`: `amneziawg` and `awg`.
-- `talosctl -n <node> service ext-awg`: `Running` once converged. It runs with `restart: always`,
+- `talosctl -n <node> get extensions`: `amneziawg` and `mesh`.
+- `talosctl -n <node> service ext-mesh`: `Running` once converged. It runs with `restart: always`,
   so a failed start retries every 5 s.
-- `talosctl -n <node> logs ext-awg`; with `logToConsole: true` its output is in `dmesg` as well.
+- `talosctl -n <node> logs ext-mesh`; with `logToConsole: true` its output is in `dmesg` as well.
 - `talosctl -n <node> get links` and `get addresses`: every configured interface.
 - `curl http://<mesh loopback>:<port>/metrics`: last handshakes
-  (`slipmesh_awg_peer_last_handshake_seconds`), per-peer traffic.
+  (`slipmesh_mesh_peer_last_handshake_seconds`), per-peer traffic.

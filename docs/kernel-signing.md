@@ -53,5 +53,5 @@ docker image inspect ghcr.io/slipmesh/imager:<release tag> --format '{{json .Con
 talosctl -n <node> read /proc/cmdline                                # module.sig_enforce=1
 talosctl -n <node> read /sys/module/module/parameters/sig_enforce    # Y
 talosctl -n <node> dmesg | grep -iE "unsigned module|module verification failed"   # nothing
-talosctl -n <node> get extensions                                    # amneziawg, awg, router, nftables
+talosctl -n <node> get extensions                                    # amneziawg, mesh, router, firewall
 ```

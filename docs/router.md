@@ -13,7 +13,7 @@ Pure userspace, no kernel module. Three binaries, in `/usr/local/lib/containers/
   as `/proc/<bird pid>/root/run/bird.ctl`, and such a pod can bring its own client.
 - `bird_exporter`, spawned by `router`, reading the same socket.
 
-Like `ext-awg`, it works before the node joins a cluster: everything comes from static config,
+Like `ext-mesh`, it works before the node joins a cluster: everything comes from static config,
 nothing is discovered from Kubernetes.
 
 ## Licenses
