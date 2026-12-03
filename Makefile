@@ -80,7 +80,7 @@ NFTABLES_PKG_ARGS := \
   --build-arg=LIBMNL_VERSION=$(LIBMNL_VERSION) --build-arg=LIBMNL_SHA256=$(LIBMNL_SHA256) --build-arg=LIBMNL_SHA512=$(LIBMNL_SHA512) \
   --build-arg=LIBNFTNL_VERSION=$(LIBNFTNL_VERSION) --build-arg=LIBNFTNL_SHA256=$(LIBNFTNL_SHA256) --build-arg=LIBNFTNL_SHA512=$(LIBNFTNL_SHA512) \
   --build-arg=NFTABLES_VERSION=$(NFTABLES_VERSION) --build-arg=NFTABLES_SHA256=$(NFTABLES_SHA256) --build-arg=NFTABLES_SHA512=$(NFTABLES_SHA512) \
-  --build-arg=MUSL_VERSION=$(MUSL_VERSION) --build-arg=MUSL_SHA256=$(MUSL_SHA256) --build-arg=MUSL_SHA512=$(MUSL_SHA512)
+  --build-arg=MUSL_VERSION=$(MUSL_VERSION)
 
 BUILD_DIR      := build
 TALOS_DIR      := $(BUILD_DIR)/talos
@@ -332,11 +332,10 @@ imager: ## Publish the stock imager with both arches' kernels from KERNELS_DIR, 
 ##@ Maintenance
 
 .PHONY: hashes
-hashes: ## Recompute the LIBMNL_/LIBNFTNL_/NFTABLES_/MUSL_ hashes for the current versions.
+hashes: ## Recompute the LIBMNL_/LIBNFTNL_/NFTABLES_ hashes for the current versions.
 	@for spec in "https://www.netfilter.org/projects/libmnl/files/libmnl-$(LIBMNL_VERSION).tar.bz2:LIBMNL" \
 	             "https://netfilter.org/projects/libnftnl/files/libnftnl-$(LIBNFTNL_VERSION).tar.xz:LIBNFTNL" \
-	             "https://netfilter.org/projects/nftables/files/nftables-$(NFTABLES_VERSION).tar.xz:NFTABLES" \
-	             "https://www.musl-libc.org/releases/musl-$(MUSL_VERSION).tar.gz:MUSL"; do \
+	             "https://netfilter.org/projects/nftables/files/nftables-$(NFTABLES_VERSION).tar.xz:NFTABLES"; do \
 	  url=$${spec%:*}; var=$${spec##*:}; tmp=$$(mktemp); \
 	  curl -sSL --fail "$$url" -o "$$tmp"; \
 	  echo "$${var}_SHA256=$$(sha256sum "$$tmp" | cut -d' ' -f1)"; \
