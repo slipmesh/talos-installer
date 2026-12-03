@@ -41,7 +41,7 @@ announce:
   - net: "10.96.0.0/12"
 ```
 
-Every field is written out; a list with nothing in it is `[]`.
+Every list is written out, `[]` when empty.
 
 BIRD's config is a second file, `router.conf.j2`, a minijinja template of `router.yaml` that
 `ext-router` renders at startup. It ships none of its own and exits without one; talos-extensions'
