@@ -35,11 +35,13 @@ bgp_peers:                          # every other mesh node; a single bare IPv6 
   - name: node-b
     address: 2001:db8::2
 ospf_interfaces: ["mesh-*"]         # interface names, or a prefix and `*`
+direct_interfaces: []               # interfaces whose own addresses are announced
 learn: ["198.51.100.0/24"]           # kernel routes inside these are re-announced over iBGP
 announce:
   - net: "10.96.0.0/12"
-    label: "k8s-services"
 ```
+
+Every field is written out; a list with nothing in it is `[]`.
 
 BIRD's config is a second file, `router.conf.j2`, a minijinja template of `router.yaml` that
 `ext-router` renders at startup. It ships none of its own and exits without one; talos-extensions'
