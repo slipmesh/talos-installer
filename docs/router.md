@@ -34,6 +34,8 @@ bgp_as: 64496
 bgp_peers:                          # every other mesh node; a single bare IPv6 address each
   - name: node-b
     address: 2001:db8::2
+router_loopback_addresses: ["192.0.2.1/32", "2001:db8::1/128", "fe80::1/64"]   # router-lo's addresses, applied as written
+ospf: {hello_s: 10, dead_s: 40, cost: 10}   # the mesh links' hello and dead intervals, seconds, and cost
 ospf_interfaces: ["mesh-*"]         # interface names, or a prefix and `*`
 direct_interfaces: []               # interfaces whose own addresses are announced
 learn: ["198.51.100.0/24"]           # kernel routes inside these are re-announced over iBGP
