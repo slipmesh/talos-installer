@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.14.8+sm.1] - 2026-12-10
+
+### Build system 🛠️
+
+- Build the installer for talos v1.14.8 (#87)
+
 ## [1.14.7+sm.1] - 2026-11-25
 
 ### Build system 🛠️
