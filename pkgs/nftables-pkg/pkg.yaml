@@ -17,10 +17,6 @@ steps:
         destination: nftables.tar.xz
         sha256: "{{ .BUILD_ARG_NFTABLES_SHA256 }}"
         sha512: "{{ .BUILD_ARG_NFTABLES_SHA512 }}"
-      - url: https://www.musl-libc.org/releases/musl-{{ .BUILD_ARG_MUSL_VERSION }}.tar.gz
-        destination: musl.tar.gz
-        sha256: "{{ .BUILD_ARG_MUSL_SHA256 }}"
-        sha512: "{{ .BUILD_ARG_MUSL_SHA512 }}"
     prepare:
       - |
         mkdir -p /src/libmnl
@@ -31,9 +27,6 @@ steps:
       - |
         mkdir -p /src/nftables
         tar -xf nftables.tar.xz --strip-components=1 -C /src/nftables
-      - |
-        mkdir -p /src/musl
-        tar -xzf musl.tar.gz --strip-components=1 -C /src/musl musl-{{ .BUILD_ARG_MUSL_VERSION }}/COPYRIGHT
     # siderolabs/pkgs builds all three, but dynamically linked, and the nftables extension stages
     # no shared libraries beside `nft`: it has to be fully static. libmnl and libnftnl are built
     # only as static archives for it to link against and never reach /rootfs.
@@ -82,7 +75,7 @@ steps:
         cp /src/nftables/COPYING "$licenses/nftables.LICENSE"
         cp /src/libnftnl/COPYING "$licenses/libnftnl.LICENSE"
         cp /src/libmnl/COPYING "$licenses/libmnl.LICENSE"
-        cp /src/musl/COPYRIGHT "$licenses/musl.LICENSE"
+        cp /pkg/musl.COPYRIGHT "$licenses/musl.LICENSE"
         printf 'nftables %s, built without modification from https://netfilter.org/projects/nftables/files/nftables-%s.tar.xz\n' \
           "{{ .BUILD_ARG_NFTABLES_VERSION }}" "{{ .BUILD_ARG_NFTABLES_VERSION }}" > "$licenses/nftables.SOURCE"
         printf 'libnftnl %s, statically linked into nft, built without modification from https://netfilter.org/projects/libnftnl/files/libnftnl-%s.tar.xz\n' \
@@ -108,8 +101,9 @@ steps:
         for component in nftables libnftnl libmnl musl; do
           expect "$component.SOURCE" "^$component "
         done
-        # musl's text comes from a tarball pinned in versions.env, while the libc.a that nft
-        # links comes from the tools image PKGS selects; a PKGS bump must not ship a stale text.
+        # musl's text is pkgs/nftables-pkg/musl.COPYRIGHT, replaced with a MUSL_VERSION change,
+        # while the libc.a that nft links comes from the tools image PKGS selects; this check holds
+        # MUSL_VERSION to that image's musl, so a PKGS bump cannot ship a stale text.
         # The loader exits non-zero when run bare, so its banner is captured before matching.
         loader=$(/lib/ld-musl-*.so.1 2>&1 || true)
         grep -qx 'Version {{ .BUILD_ARG_MUSL_VERSION }}' <<<"$loader" \
