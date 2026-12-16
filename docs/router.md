@@ -4,7 +4,7 @@ Pure userspace, no kernel module. Three binaries, in `/usr/local/lib/containers/
 
 - `router`, the `ext-router` extension service, built in
   [talos-extensions](https://github.com/slipmesh/talos-extensions). It renders BIRD's config
-  (OSPFv3 over mesh links, full-mesh iBGP over loopbacks) at startup, spawns `bird`, and tells it
+  (OSPFv3 over mesh links, iBGP over loopbacks) at startup, spawns `bird`, and tells it
   to reconfigure over its control socket when a protocol stays down.
 - `bird`, a fully static BIRD built here from the unmodified upstream tag `BIRD_REV`, which
   `router` spawns. It is built against glibc on Ubuntu: BIRD 3's own test suite dies with SIGILL
@@ -31,9 +31,10 @@ and commit and glibc's Ubuntu source package. All are used without modification.
 node:
   loopback_addresses: ["192.0.2.1/32", "2001:db8::1/128"]   # exactly one IPv4 and one IPv6
 bgp_as: 64496
-bgp_peers:                          # every other mesh node; a single bare IPv6 address each
+bgp_peers:                          # the nodes it has an iBGP session with; a single bare IPv6 address each
   - name: node-b
     address: 2001:db8::2
+    rr_client: false                # true: this node reflects routes to that peer
 router_loopback_addresses: ["192.0.2.1/32", "2001:db8::1/128", "fe80::1/64"]   # router-lo's addresses, applied as written
 ospf: {hello_s: 10, dead_s: 40, cost: 10}   # the mesh links' hello and dead intervals, seconds, and cost
 ospf_interfaces: ["mesh-*"]         # interface names, or a prefix and `*`
