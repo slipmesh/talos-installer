@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.15.0-rc.0+sm.2] - 2026-12-16
+
+### Breaking changes 💥
+
+- Take the daemons from talos-extensions v1.15.0-rc.0+sm.1 (#92)
+
 ## [1.15.0-rc.0+sm.1] - 2026-12-10
 
 ### Build system 🛠️
