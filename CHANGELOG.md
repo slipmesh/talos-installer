@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.15.0-rc.0+sm.5] - 2026-12-21
+
+### Breaking changes 💥
+
+- Publish the extensions under talos-installer/extensions and drop the amdgpu installer (#98)
+
 ## [1.15.0-rc.0+sm.4] - 2026-12-18
 
 ### Build system 🛠️
