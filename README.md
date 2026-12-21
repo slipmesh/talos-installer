@@ -10,12 +10,16 @@ installer image that nodes upgrade to:
 | `router` | `ext-router` with a static BIRD and bird_exporter | [router.md](docs/router.md) |
 | `firewall` | the nftables ruleset service with a static `nft` | [firewall.md](docs/firewall.md) |
 
-A host with hardware the fleet lacks takes an installer variant, `talos-installer-<variant>`: the
-same installer with one more extension.
+A release also publishes extensions for hardware the installer does not drive, which it does not
+bake in:
 
-| variant | adds | for |
+| extension | carries | for |
 | --- | --- | --- |
-| `amdgpu` | `amdgpu`: the amdgpu and amdxcp modules from talos-kernel's kernel, and the amdgpu firmware of the Talos release's linux-firmware | hosts with an AMD GPU, integrated ones included |
+| `amdgpu` | the amdgpu and amdxcp modules from talos-kernel's kernel, and the amdgpu firmware of the Talos release's linux-firmware | hosts with an AMD GPU, integrated ones included |
+
+Every extension of a release is published for both arches as
+`ghcr.io/slipmesh/talos-installer/extensions/<name>:<release tag, + as ->`. A host that needs one
+takes an installer baked from the release with it, see "An installer with more extensions" below.
 
 The inputs come by pin from two other repositories, built there and never rebuilt here:
 
@@ -42,7 +46,7 @@ pkgs/nftables-pkg/  overlaid onto the siderolabs/pkgs checkout, builds the stati
 nft/Dockerfile      the static nft and its notices alone, for other images
 talos/*.patch       applied to the siderolabs/talos checkout the initramfs is built from, if any
 imager/Dockerfile   the stock imager with this release's kernels, for first-install disk images
-extensions/drm/amdgpu/ the amdgpu variant's extension, upstream's with talos-kernel's modules
+extensions/drm/amdgpu/ the amdgpu extension, upstream's with talos-kernel's modules
 tests/              the imager image, the Talos build's tag, the amdgpu and daemon extensions and
                     the nft image; CI runs them, daemons.sh only on a pull request that changes
                     the packaging
@@ -58,9 +62,8 @@ other arch, buildx emulates it under QEMU.
 ```sh
 make print-config TARGET_ARCH=amd64   # resolved pins and image names
 make check-pins                       # pins agree with KERNEL_RELEASE and its Talos release
-make extensions TARGET_ARCH=amd64     # build and push the extensions, the variants' too
+make extensions TARGET_ARCH=amd64     # build and push the extensions, the extra ones too
 make installer push TARGET_ARCH=amd64 # bake and push this arch's installer
-make installer-variants TARGET_ARCH=amd64 # bake and push this arch's installer variants
 make nft TARGET_ARCH=amd64            # build and push the image of the static nft
 make manifest                         # combine both arches into the tags nodes pull
 make imager                           # publish the imager with both arches' kernels from
@@ -81,22 +84,36 @@ docker run -d -p 5000:5000 registry:3
 make extensions installer push TARGET_ARCH=amd64 REGISTRY=localhost:5000
 ```
 
-`make publish PUBLISH_REGISTRY=...` copies one arch's extensions, installers and nft from
-`REGISTRY` to another registry under the same tags.
+`make publish PUBLISH_REGISTRY=...` copies one arch's extensions, installer and nft from
+`REGISTRY` to another registry, the extensions under `talos-installer/extensions/`.
+
+## An installer with more extensions
+
+`make release-installer` bakes the installer of a published release with more of its extensions,
+from a checkout of that release's tag. It boots the release's kernel and initramfs, taken from the
+release's imager, and pulls every extension from ghcr.io, so it builds nothing else:
+
+```sh
+git checkout v1.15.0-rc.0+sm.5
+make release-installer push TARGET_ARCH=amd64 VERSION=v1.15.0-rc.0+sm.5 EXTRA=amdgpu \
+  INSTALLER_IMAGE=registry.example/talos-installer/amdgpu:v1.15.0-rc.0-sm.5
+```
+
+`EXTRA` names the extensions on top of the installer's own, `INSTALLER_IMAGE` the result.
 
 ## CI and releases
 
 Pull requests and pushes check the pins and run `tests/` but `tests/daemons.sh`. That one, which
 builds the extensions of the daemons without publishing them, runs only on a pull request that
 changes `extensions/`, `pkgs/`, `versions.env` or the `Makefile`. Nothing else is built until the
-push of a merged release PR, which builds the extensions, the installer and its variants for both
-arches, each on a runner of its own arch, against a registry local to the job, publishes them to
-ghcr.io as `sha-<commit>`, merges each installer into a multi-arch `ghcr.io/slipmesh/<installer>:sha-<commit>`,
+push of a merged release PR, which builds the extensions and the installer for both arches, each
+on a runner of its own arch, against a registry local to the job, publishes them to ghcr.io as
+`sha-<commit>`, merges each into a multi-arch `ghcr.io/slipmesh/talos-installer:sha-<commit>` and
+`ghcr.io/slipmesh/talos-installer/extensions/<name>:sha-<commit>`,
 publishes the imager with both arches' kernels as `ghcr.io/slipmesh/imager:sha-<commit>` and the
 static nft as `ghcr.io/slipmesh/talos-installer/nft:sha-<commit>` ([docs/firewall.md](docs/firewall.md)),
 then retags them all as the release and tags the commit. See
-[RELEASING.md](docs/RELEASING.md). Then, per node, with `talos-installer-<variant>` for a host that
-takes one:
+[RELEASING.md](docs/RELEASING.md). Then, per node:
 
 ```sh
 talosctl -n <node> upgrade --image ghcr.io/slipmesh/talos-installer:<release tag, + as ->

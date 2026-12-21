@@ -31,8 +31,8 @@ while upstream ships patches for it.
    It refuses a version that does not name the Talos release of `KERNEL_RELEASE`.
 3. The pull request it opens changes only `CHANGELOG.md`. The push of the merge checks the pins
    again, so it does not wait on this pull request's. Merge it.
-4. Only this push builds: the extensions, the installer and its variants for both arches, pushed as
-   `talos-installer:sha-<commit>` and `talos-installer-<variant>:sha-<commit>`, the imager with
+4. Only this push builds: the extensions and the installer for both arches, pushed as
+   `talos-installer:sha-<commit>` and `talos-installer/extensions/<name>:sha-<commit>`, the imager with
    both arches' kernels as `imager:sha-<commit>`, and the static nft as
    `talos-installer/nft:sha-<commit>`. Once the build succeeds, each is retagged as
    `<version>` by digest, the commit is tagged, and the GitHub Release is created, marked latest
@@ -41,9 +41,9 @@ while upstream ships patches for it.
    failed jobs finishes the release while the run's artifacts last, 14 days; a push whose release
    commit is already tagged builds nothing.
 5. The first release that publishes an image creates its ghcr package private: set it public in the
-   package's settings. `mesh` and `firewall`, which the imager's `dev.slipmesh.extensions` labels
-   name, before a disk image is built with them; `talos-installer/nft` before an image built
-   elsewhere copies from it.
+   package's settings. Each `talos-installer/extensions/<name>` before a disk image or
+   `make release-installer` pulls it; `talos-installer/nft` before an image built elsewhere copies
+   from it.
 
 Every other pull request and push checks the pins and runs `tests/` but `tests/daemons.sh`, which
 builds the extensions of the daemons without publishing them, and runs only on a pull request that

@@ -42,7 +42,7 @@ for a in amd64 arm64; do
     "$(jq -r '.config.Labels["dev.slipmesh.installer"]' "$config")"
   for b in amd64 arm64; do
     check "$a: names the $b extensions" \
-      "registry.example/o/amneziawg:sha-abc-$b registry.example/o/mesh:sha-abc-$b registry.example/o/router:sha-abc-$b registry.example/o/firewall:sha-abc-$b" \
+      "registry.example/o/talos-installer/extensions/amneziawg:sha-abc-$b registry.example/o/talos-installer/extensions/mesh:sha-abc-$b registry.example/o/talos-installer/extensions/router:sha-abc-$b registry.example/o/talos-installer/extensions/firewall:sha-abc-$b" \
       "$(jq -r --arg b "$b" '.config.Labels["dev.slipmesh.extensions." + $b]' "$config")"
   done
   # Later layers win, so the last one holding a path is what the imager reads.
