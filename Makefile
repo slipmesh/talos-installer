@@ -20,7 +20,7 @@ unexport $(foreach v,$(.VARIABLES),$(if $(filter command line,$(origin $(v))),$(
 
 _GOALS := $(or $(MAKECMDGOALS),$(.DEFAULT_GOAL))
 ifeq ($(TARGET_ARCH),)
-  ifneq ($(filter-out help print-config check-pins check-version check-talos-build hashes manifest imager clean distclean checkout-%,$(_GOALS)),)
+  ifneq ($(filter-out help print-config check-pins check-version check-talos-build extension-names hashes manifest imager clean distclean checkout-%,$(_GOALS)),)
     $(error TARGET_ARCH not set - pass TARGET_ARCH=amd64 or TARGET_ARCH=arm64)
   endif
 endif
@@ -44,21 +44,19 @@ DAEMONS_DIGEST := $(lastword $(subst @sha256:, ,$(DAEMONS_IMAGE)))
 # node may already have pulled.
 TAG ?= sha-$(shell git rev-parse HEAD 2>/dev/null)
 
+# EXTENSIONS are baked into the installer; EXTRA_EXTENSIONS are published for installers baked from a
+# release elsewhere (`make release-installer`). Each goes to $(REGISTRY)/$(EXTENSIONS_REPO)/<name>.
 EXTENSIONS         := amneziawg mesh router firewall
-# An installer variant talos-installer-<v> carries extension <v> on top of EXTENSIONS, for the hosts
-# with the hardware it drives; `make installer-<v>` bakes one through INSTALLER_NAME and
-# INSTALLER_EXTRA.
-INSTALLER_VARIANTS := amdgpu
-INSTALLER_NAME     ?= talos-installer
-INSTALLER_EXTRA    ?=
-EXTENSION_IMAGES   := $(foreach e,$(EXTENSIONS) $(INSTALLER_EXTRA),$(REGISTRY)/$(e):$(TAG)-$(TARGET_ARCH))
-INSTALLERS         := talos-installer $(addprefix talos-installer-,$(INSTALLER_VARIANTS))
+EXTRA_EXTENSIONS   := amdgpu
+PUBLISHED_EXTENSIONS := $(EXTENSIONS) $(EXTRA_EXTENSIONS)
+EXTENSIONS_REPO    := talos-installer/extensions
+EXTENSION_IMAGES   := $(foreach e,$(EXTENSIONS),$(REGISTRY)/$(e):$(TAG)-$(TARGET_ARCH))
 NFTABLES_PKG_IMAGE := $(REGISTRY)/nftables-pkg:$(TAG)-$(TARGET_ARCH)
 # The static nft alone, for other images that run it.
 NFT_NAME           := talos-installer/nft
 NFT_IMAGE          := $(REGISTRY)/$(NFT_NAME):$(TAG)-$(TARGET_ARCH)
-INSTALLER_IMAGE    := $(REGISTRY)/$(INSTALLER_NAME):$(TAG)-$(TARGET_ARCH)
-MANIFEST_IMAGE     := $(REGISTRY)/$(INSTALLER_NAME):$(TAG)
+INSTALLER_IMAGE    := $(REGISTRY)/talos-installer:$(TAG)-$(TARGET_ARCH)
+MANIFEST_IMAGE     := $(REGISTRY)/talos-installer:$(TAG)
 IMAGER_IMAGE       := $(REGISTRY)/imager:$(TAG)
 ARCHS              := amd64 arm64
 
@@ -241,13 +239,49 @@ nft: nftables-pkg ## Build and push the image of the static nft and its notices.
 	  --tag=$(NFT_IMAGE) --push nft
 
 .PHONY: extensions
-extensions: $(addprefix extension-,$(EXTENSIONS) $(INSTALLER_VARIANTS)) ## Build and push the extensions, the variants' too.
+extensions: $(addprefix extension-,$(PUBLISHED_EXTENSIONS)) ## Build and push the extensions, the extra ones too.
+
+.PHONY: extension-names
+extension-names: ## Print the published extensions as a JSON array.
+	@jq -cn '$$ARGS.positional' --args $(PUBLISHED_EXTENSIONS)
+
+.PHONY: installer
+installer: check-talos-build kernel-files bake ## Bake the installer from the kernel and the extensions pushed under TAG.
 
 # local-kernel/local-initramfs rather than the bare kernel/initramfs targets, which do not forward
 # TARGET_ARGS. --network=host only matters for a build of a foreign arch: talos' own Dockerfile
 # steps hang on `go mod download` under QEMU behind docker's bridge network.
-.PHONY: installer
-installer: check-talos-build | $(OUT_DIR) ## Bake the installer from the kernel and the extensions pushed under TAG.
+.PHONY: kernel-files
+kernel-files: | $(OUT_DIR)
+	@echo "==> extracting kernel and initramfs from $(KERNEL_IMAGE)"
+	@mkdir -p $(CUSTOM_KERNEL_DIR)
+	@$(MAKE) -C $(TALOS_DIR) local-kernel local-initramfs $(TALOS_BUILD_VARS) \
+	  PKG_KERNEL=$(KERNEL_IMAGE) PLATFORM=linux/$(TARGET_ARCH) DEST=$(CURDIR)/$(CUSTOM_KERNEL_DIR) \
+	  TARGET_ARGS="--network=host"
+
+# An installer of the published release VERSION with more of its extensions, for hosts whose hardware
+# the release's own installer does not drive: EXTRA names them, INSTALLER_IMAGE the result. It boots
+# the release's kernel and initramfs, taken from its imager, and pulls every extension from
+# $(REGISTRY)/$(EXTENSIONS_REPO). Run from a checkout of that release.
+RELEASE_TAG    = $(subst +,-,$(VERSION))
+RELEASE_IMAGER = $(REGISTRY)/imager:$(RELEASE_TAG)
+EXTRA         ?=
+
+.PHONY: release-installer
+release-installer: EXTENSION_IMAGES = $(foreach e,$(EXTENSIONS) $(EXTRA),$(REGISTRY)/$(EXTENSIONS_REPO)/$(e):$(RELEASE_TAG))
+release-installer: check-version release-kernel-files bake ## Bake VERSION's installer plus EXTRA as INSTALLER_IMAGE.
+
+.PHONY: release-kernel-files
+release-kernel-files: | $(OUT_DIR)
+	@echo "==> taking kernel and initramfs from $(RELEASE_IMAGER)"
+	@mkdir -p $(CUSTOM_KERNEL_DIR)
+	@c=$$(docker create --platform linux/$(TARGET_ARCH) $(RELEASE_IMAGER)); \
+	  trap 'docker rm $$c >/dev/null' EXIT; \
+	  docker cp $$c:/usr/install/$(TARGET_ARCH)/vmlinuz $(CUSTOM_KERNEL_DIR)/vmlinuz-$(TARGET_ARCH); \
+	  docker cp $$c:/usr/install/$(TARGET_ARCH)/initramfs.xz $(CUSTOM_KERNEL_DIR)/initramfs-$(TARGET_ARCH).xz
+
+.PHONY: bake
+bake: | $(OUT_DIR)
 	@echo "==> exporting $(BASE_INSTALLER) to an OCI layout"
 	@docker pull -q --platform linux/$(TARGET_ARCH) $(BASE_INSTALLER) >/dev/null
 	@rm -rf $(BASE_OCI_DIR); mkdir -p $(BASE_OCI_DIR)
@@ -256,11 +290,6 @@ installer: check-talos-build | $(OUT_DIR) ## Bake the installer from the kernel 
 	@tar -xf $(BASE_OCI_DIR)/image.tar -C $(BASE_OCI_DIR) && rm -f $(BASE_OCI_DIR)/image.tar
 	@jq '.manifests[0].platform = {architecture:"$(TARGET_ARCH)", os:"linux"}' $(BASE_OCI_DIR)/index.json \
 	  > $(BASE_OCI_DIR)/index.json.tmp && mv $(BASE_OCI_DIR)/index.json.tmp $(BASE_OCI_DIR)/index.json
-	@echo "==> extracting kernel and initramfs from $(KERNEL_IMAGE)"
-	@mkdir -p $(CUSTOM_KERNEL_DIR)
-	@$(MAKE) -C $(TALOS_DIR) local-kernel local-initramfs $(TALOS_BUILD_VARS) \
-	  PKG_KERNEL=$(KERNEL_IMAGE) PLATFORM=linux/$(TARGET_ARCH) DEST=$(CURDIR)/$(CUSTOM_KERNEL_DIR) \
-	  TARGET_ARGS="--network=host"
 	@{ \
 	  echo "arch: $(TARGET_ARCH)"; \
 	  echo "platform: metal"; \
@@ -296,36 +325,28 @@ installer: check-talos-build | $(OUT_DIR) ## Bake the installer from the kernel 
 push: ## Push this arch's installer to REGISTRY.
 	@docker push -q $(INSTALLER_IMAGE)
 
-# Command-line variables are not passed on (MAKEOVERRIDES above), so the ones a build takes are.
-installer-%: ## Bake and push installer variant talos-installer-%: the installer plus extension %.
-	@$(MAKE) --no-print-directory installer push TARGET_ARCH=$(TARGET_ARCH) TAG=$(TAG) \
-	  REGISTRY=$(REGISTRY) $(if $(VERSION),VERSION=$(VERSION)) INSTALLER_NAME=talos-installer-$* INSTALLER_EXTRA=$*
-
-.PHONY: installer-variants
-installer-variants: $(addprefix installer-,$(INSTALLER_VARIANTS)) ## Bake and push every installer variant.
-
 ##@ Publish
 
 # The imager pulls the extensions from a container of its own, without the host's registry
 # credentials, so CI builds against a registry local to the job and copies the results out.
 .PHONY: publish
-publish: ## Copy this arch's extensions, installers and nft from REGISTRY to PUBLISH_REGISTRY.
+publish: ## Copy this arch's extensions, installer and nft from REGISTRY to PUBLISH_REGISTRY.
 	@[ -n "$(PUBLISH_REGISTRY)" ] || { echo "PUBLISH_REGISTRY not set"; exit 1; }
-	@for name in $(EXTENSIONS) $(INSTALLER_VARIANTS) $(INSTALLERS) $(NFT_NAME); do \
-	  src=$(REGISTRY)/$$name:$(TAG)-$(TARGET_ARCH); dst=$(PUBLISH_REGISTRY)/$$name:$(TAG)-$(TARGET_ARCH); \
+	@for pair in $(foreach e,$(PUBLISHED_EXTENSIONS),$(e)=$(EXTENSIONS_REPO)/$(e)) talos-installer=talos-installer $(NFT_NAME)=$(NFT_NAME); do \
+	  src=$(REGISTRY)/$${pair%%=*}:$(TAG)-$(TARGET_ARCH); dst=$(PUBLISH_REGISTRY)/$${pair#*=}:$(TAG)-$(TARGET_ARCH); \
 	  docker pull -q "$$src" >/dev/null; docker tag "$$src" "$$dst"; docker push -q "$$dst"; \
 	done
 
 .PHONY: manifest
-manifest: ## Combine both arches' pushed installers, the variants' too, and nft into multi-arch tags.
-	@$(foreach i,$(INSTALLERS) $(NFT_NAME),docker buildx imagetools create -t $(REGISTRY)/$(i):$(TAG) $(foreach a,$(ARCHS),$(REGISTRY)/$(i):$(TAG)-$(a));)
+manifest: ## Combine both arches' pushed installer, extensions and nft into multi-arch tags.
+	@$(foreach i,talos-installer $(addprefix $(EXTENSIONS_REPO)/,$(PUBLISHED_EXTENSIONS)) $(NFT_NAME),docker buildx imagetools create -t $(REGISTRY)/$(i):$(TAG) $(foreach a,$(ARCHS),$(REGISTRY)/$(i):$(TAG)-$(a));)
 	@echo "upgrade a node with: talosctl -n <node> upgrade --image $(MANIFEST_IMAGE)"
 
 .PHONY: imager
 imager: ## Publish the stock imager with both arches' kernels from KERNELS_DIR, for disk images.
 	@docker buildx build --platform=$(shell echo $(addprefix linux/,$(ARCHS)) | tr " " ,) \
 	  --build-arg=IMAGER=$(IMAGER) --label=dev.slipmesh.installer=$(IMAGER_INSTALLER) \
-	  $(foreach a,$(ARCHS),--label="dev.slipmesh.extensions.$(a)=$(foreach e,$(EXTENSIONS),$(REGISTRY)/$(e):$(TAG)-$(a))") \
+	  $(foreach a,$(ARCHS),--label="dev.slipmesh.extensions.$(a)=$(foreach e,$(EXTENSIONS),$(REGISTRY)/$(EXTENSIONS_REPO)/$(e):$(TAG)-$(a))") \
 	  --tag=$(IMAGER_IMAGE) --output=$(IMAGER_OUTPUT) -f imager/Dockerfile $(KERNELS_DIR)
 	@echo "built $(IMAGER_IMAGE) for $(IMAGER_INSTALLER)"
 

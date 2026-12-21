@@ -1,9 +1,9 @@
 # Pull requests and pushes check the pins and run tests/; only a merged release PR is built, in its
-# own run, and released. That build makes the extensions, the installer and its variants for both
-# arches, each on a runner of its own arch, against a registry local to the job, which the imager
-# pulls from, then copies them to ghcr.io as `sha-<commit>` for the release to retag, along with an
-# imager carrying both arches' kernels. The same build publishes `talos-installer/nft`, the static
-# nft alone for other images; nftables-pkg itself is never published.
+# own run, and released. That build makes the extensions and the installer for both arches, each on
+# a runner of its own arch, against a registry local to the job, which the imager pulls from, then
+# copies them to ghcr.io as `sha-<commit>` for the release to retag, along with an imager carrying
+# both arches' kernels. The same build publishes `talos-installer/nft`, the static nft alone for
+# other images; nftables-pkg itself is never published.
 name: CI
 
 on:
@@ -129,7 +129,7 @@ jobs:
         env:
           VERSION: ${{ needs.release-commit.outputs.version }}
         run: |
-          make extensions installer push installer-variants nft TARGET_ARCH=${{ matrix.arch }} \
+          make extensions installer push nft TARGET_ARCH=${{ matrix.arch }} \
             TAG=sha-${{ github.sha }} REGISTRY=localhost:5000 VERSION="$VERSION"
 
       - name: Publish them
@@ -149,6 +149,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      extensions: ${{ steps.extensions.outputs.names }}
     steps:
       - uses: actions/checkout@v7
 
@@ -160,8 +162,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Combine both arches into the installers nodes pull and nft
+      - name: Combine both arches into the installer nodes pull, the extensions and nft
         run: make manifest TAG=sha-${{ github.sha }} REGISTRY=ghcr.io/slipmesh
+
+      - id: extensions
+        run: echo "names=$(make -s extension-names)" >> "$GITHUB_OUTPUT"
 
   # The stock imager with both arches' kernels, for the disk images a first install writes.
   imager:
@@ -213,14 +218,17 @@ jobs:
       image: ghcr.io/slipmesh/imager
       tag: ${{ needs.release-commit.outputs.version }}
 
-  promote-amdgpu:
+  promote-extensions:
     needs: [release-commit, manifest]
+    strategy:
+      matrix:
+        extension: ${{ fromJSON(needs.manifest.outputs.extensions) }}
     uses: slipmesh/.github/.github/workflows/promote.yml@v4.0.3
     permissions:
       contents: read
       packages: write
     with:
-      image: ghcr.io/slipmesh/talos-installer-amdgpu
+      image: ghcr.io/slipmesh/talos-installer/extensions/${{ matrix.extension }}
       tag: ${{ needs.release-commit.outputs.version }}
 
   promote-nft:
@@ -234,7 +242,7 @@ jobs:
       tag: ${{ needs.release-commit.outputs.version }}
 
   tag:
-    needs: [release-commit, promote, promote-imager, promote-amdgpu, promote-nft]
+    needs: [release-commit, promote, promote-imager, promote-extensions, promote-nft]
     uses: slipmesh/.github/.github/workflows/tag-release.yml@v4.0.3
     permissions:
       contents: write

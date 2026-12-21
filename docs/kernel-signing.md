@@ -15,8 +15,8 @@ Nothing is recompiled, so the signature stays as talos-kernel made it. The packa
 the build if any module lacks the `~Module signature appended~` marker.
 
 The kernel's own modules are signed in the same build. Those Talos ships as an extension rather
-than in the initramfs come out of the kernel image the same way: the `amdgpu` variant's
-`extensions/drm/amdgpu/pkg.yaml` is upstream's, with the modules taken from talos-kernel's kernel
+than in the initramfs come out of the kernel image the same way: the `amdgpu`
+extension's `extensions/drm/amdgpu/pkg.yaml` is upstream's, with the modules taken from talos-kernel's kernel
 instead of siderolabs'. A module from siderolabs' kernel carries the marker too, signed with a key
 this kernel refuses, so `tests/amdgpu.sh` compares the modules with the kernel's byte for byte.
 
@@ -41,7 +41,7 @@ name what the image belongs with:
 | label | value |
 | --- | --- |
 | `dev.slipmesh.installer` | the release's installer, `ghcr.io/slipmesh/talos-installer:<release tag>` |
-| `dev.slipmesh.extensions.<arch>` | the release's four extension images for that arch, space-separated |
+| `dev.slipmesh.extensions.<arch>` | the four extension images the installer was baked from, for that arch, space-separated |
 
 ```sh
 docker image inspect ghcr.io/slipmesh/imager:<release tag> --format '{{json .Config.Labels}}'
