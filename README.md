@@ -94,9 +94,9 @@ from a checkout of that release's tag. It boots the release's kernel and initram
 release's imager, and pulls every extension from ghcr.io, so it builds nothing else:
 
 ```sh
-git checkout v1.15.0-rc.0+sm.5
-make release-installer push TARGET_ARCH=amd64 VERSION=v1.15.0-rc.0+sm.5 EXTRA=amdgpu \
-  INSTALLER_IMAGE=registry.example/talos-installer/amdgpu:v1.15.0-rc.0-sm.5
+git checkout <release tag>
+make release-installer push TARGET_ARCH=amd64 VERSION=<release tag> EXTRA=amdgpu \
+  INSTALLER_IMAGE=registry.example/talos-installer/amdgpu:<release tag, + as ->
 ```
 
 `EXTRA` names the extensions on top of the installer's own, `INSTALLER_IMAGE` the result.
