@@ -57,7 +57,7 @@ COPY --from=ghcr.io/slipmesh/talos-installer/nft:<version> /licenses /usr/share/
 The `ExtensionServiceConfig` must be named `firewall`, with the template mounted at exactly
 `/etc/talos-extensions/firewall.conf.j2`. The route classes and vars the template reads come from
 `/etc/talos-extensions/firewall.yaml` in the same config; without it the service does not start.
-`slipmesh-taloscfg` writes both:
+`slipmesh-talos` writes both:
 
 ```yaml
 apiVersion: v1alpha1
