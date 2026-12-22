@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.15.0-rc.0+sm.7] - 2026-12-22
+
+### Breaking changes 💥
+
+- Take the daemons from talos-extensions v1.15.0-rc.0+sm.5 (#109)
+
+### Documentation 📚
+
+- Write the release-installer example with placeholders (#106)
+- Show a mesh peer's endpoint by family and its allowed ips (#108)
+
 ## [1.15.0-rc.0+sm.6] - 2026-12-22
 
 ### Build system 🛠️
