@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.14.9+sm.1] - 2026-12-22
+
+### Build system 🛠️
+
+- Keep musl's COPYRIGHT in the repository instead of downloading it (#91)
+- Take the daemons from talos-extensions v1.14.5+sm.5 (#105)
+- Build the installer for talos v1.14.9 (#104)
+
 ## [1.14.8+sm.1] - 2026-12-10
 
 ### Build system 🛠️
