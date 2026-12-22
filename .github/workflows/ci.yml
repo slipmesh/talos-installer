@@ -81,7 +81,7 @@ jobs:
 
   release-commit:
     if: github.event_name == 'push'
-    uses: slipmesh/.github/.github/workflows/release-commit.yml@v4.0.3
+    uses: SvarogLab/.github/.github/workflows/release-commit.yml@v4.1.1
 
   build:
     needs: [pins, release-commit]
@@ -201,7 +201,7 @@ jobs:
 
   promote:
     needs: [release-commit, manifest]
-    uses: slipmesh/.github/.github/workflows/promote.yml@v4.0.3
+    uses: SvarogLab/.github/.github/workflows/promote.yml@v4.1.1
     permissions:
       contents: read
       packages: write
@@ -210,7 +210,7 @@ jobs:
 
   promote-imager:
     needs: [release-commit, imager]
-    uses: slipmesh/.github/.github/workflows/promote.yml@v4.0.3
+    uses: SvarogLab/.github/.github/workflows/promote.yml@v4.1.1
     permissions:
       contents: read
       packages: write
@@ -223,7 +223,7 @@ jobs:
     strategy:
       matrix:
         extension: ${{ fromJSON(needs.manifest.outputs.extensions) }}
-    uses: slipmesh/.github/.github/workflows/promote.yml@v4.0.3
+    uses: SvarogLab/.github/.github/workflows/promote.yml@v4.1.1
     permissions:
       contents: read
       packages: write
@@ -233,7 +233,7 @@ jobs:
 
   promote-nft:
     needs: [release-commit, manifest]
-    uses: slipmesh/.github/.github/workflows/promote.yml@v4.0.3
+    uses: SvarogLab/.github/.github/workflows/promote.yml@v4.1.1
     permissions:
       contents: read
       packages: write
@@ -243,7 +243,7 @@ jobs:
 
   tag:
     needs: [release-commit, promote, promote-imager, promote-extensions, promote-nft]
-    uses: slipmesh/.github/.github/workflows/tag-release.yml@v4.0.3
+    uses: SvarogLab/.github/.github/workflows/tag-release.yml@v4.1.1
     permissions:
       contents: write
     with:
@@ -251,7 +251,7 @@ jobs:
 
   release:
     needs: [release-commit, tag]
-    uses: slipmesh/.github/.github/workflows/release.yml@v4.0.3
+    uses: SvarogLab/.github/.github/workflows/release.yml@v4.1.1
     permissions:
       contents: write
     with:
