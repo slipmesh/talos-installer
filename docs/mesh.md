@@ -18,8 +18,8 @@ overlay.
 ## Config
 
 Every `interfaces[]` entry is one mesh link, named with `interface_prefix`; a name outside it is
-refused. A peer takes every address (`0.0.0.0/0`, `::/0`): a routing protocol over the tunnel
-provides reachability.
+refused. A peer's `allowed_ips` are every address (`0.0.0.0/0`, `::/0`): a routing protocol over the
+tunnel provides reachability.
 
 ```yaml
 interface_prefix: mesh-            # required: what the mesh links' names start with
@@ -31,9 +31,10 @@ interfaces:
     obfuscation: {jc: 4, jmin: 40, jmax: 70, h1: 1, h2: 2, h3: 3, h4: 4}   # every field optional
     peers:
       - public_key: "...base64..."
-        endpoint: "203.0.113.7:51820"  # omit for a peer behind NAT
-        persistent_keepalive: 25       # seconds; left out, none is sent
         name: node-b                   # display only: the peer_name metric label
+        endpoint: {ipv4: 203.0.113.7, port: 51820}  # or ipv6, resolved in it; omit behind NAT
+        allowed_ips: ["0.0.0.0/0", "::/0"]
+        persistent_keepalive: 25       # seconds; left out, none is sent
 metrics:                           # optional; without it nothing listens
   listen: "192.0.2.4:9586"
 ```
