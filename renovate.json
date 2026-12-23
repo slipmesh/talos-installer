@@ -1,0 +1,41 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>slipmesh/.github"],
+  "customDatasources": {
+    "netfilter": {
+      "defaultRegistryUrlTemplate": "https://www.netfilter.org/pub/{{packageName}}/",
+      "format": "html"
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^versions\\.env$/"],
+      "matchStrings": ["\nBIRD_REV=(?<currentValue>\\S+)\\nBIRD_COMMIT=(?<currentDigest>[0-9a-f]{40})"],
+      "depNameTemplate": "CZ-NIC/bird",
+      "datasourceTemplate": "github-tags"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^versions\\.env$/"],
+      "matchStrings": ["\nBIRD_EXPORTER_REV=(?<currentValue>\\S+)"],
+      "depNameTemplate": "czerwonk/bird_exporter",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^versions\\.env$/"],
+      "matchStrings": ["\n(?<depName>LIBMNL|LIBNFTNL|NFTABLES)_VERSION=(?<currentValue>\\S+)"],
+      "packageNameTemplate": "{{{lowercase depName}}}",
+      "datasourceTemplate": "custom.netfilter",
+      "extractVersionTemplate": "^{{{lowercase depName}}}-(?<version>[\\d.]+)\\.tar\\.(bz2|xz)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchDatasources": ["custom.netfilter"],
+      "groupName": "nftables",
+      "prBodyNotes": ["Paste the values of `make hashes`."]
+    }
+  ]
+}
