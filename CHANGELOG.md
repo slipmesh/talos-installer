@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.15.0+sm.1] - 2026-12-23
+
+### Added ✨
+
+- Publish the zfs and NVIDIA open modules as extensions (#115)
+
+### Build system 🛠️
+
+- Update BIRD to v3.4.1 (#111)
+- Update bird_exporter to v1.7.3 (#112)
+- Build against Talos v1.15.0 (#114)
+
 ## [1.15.0-rc.0+sm.7] - 2026-12-22
 
 ### Breaking changes 💥
