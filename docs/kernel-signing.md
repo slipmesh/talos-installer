@@ -18,7 +18,10 @@ The kernel's own modules are signed in the same build. Those Talos ships as an e
 than in the initramfs come out of the kernel image the same way: the `amdgpu`
 extension's `extensions/drm/amdgpu/pkg.yaml` is upstream's, with the modules taken from talos-kernel's kernel
 instead of siderolabs'. A module from siderolabs' kernel carries the marker too, signed with a key
-this kernel refuses, so `tests/amdgpu.sh` compares the modules with the kernel's byte for byte.
+this kernel refuses, so `tests/modules.sh` compares the modules with talos-kernel's byte for byte.
+
+The `zfs` and `nvidia-open-gpu-kernel-modules-lts` extensions are upstream's with the module
+packages talos-kernel builds beside its kernel.
 
 ## The kernel: the stock imager with two files swapped
 

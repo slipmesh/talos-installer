@@ -16,6 +16,14 @@ bake in:
 | extension | carries | for |
 | --- | --- | --- |
 | `amdgpu` | the amdgpu and amdxcp modules from talos-kernel's kernel, and the amdgpu firmware of the Talos release's linux-firmware | hosts with an AMD GPU, integrated ones included |
+| `zfs` | the zfs and spl modules of talos-kernel's `zfs-pkg`, the ZFS utilities and the service that imports the pools | hosts with ZFS pools |
+| `nvidia-open-gpu-kernel-modules-lts` | NVIDIA's open modules of the LTS driver, from talos-kernel, `nvidia-uvm` for CUDA included | hosts with an NVIDIA GPU, Turing or newer |
+
+The NVIDIA modules need the driver's userspace of the same version, which siderolabs publishes as
+`ghcr.io/siderolabs/nvidia-container-toolkit-lts:<driver version>`. Which modules to load and how to
+run CUDA is in the READMEs of upstream's
+[zfs](https://github.com/siderolabs/extensions/tree/main/storage/zfs) and
+[nvidia-container-toolkit](https://github.com/siderolabs/extensions/tree/main/nvidia-gpu/nvidia-container-toolkit).
 
 Every extension of a release is published for both arches as
 `ghcr.io/slipmesh/talos-installer/extensions/<name>:<release tag, + as ->`. A host that needs one
@@ -46,8 +54,9 @@ pkgs/nftables-pkg/  overlaid onto the siderolabs/pkgs checkout, builds the stati
 nft/Dockerfile      the static nft and its notices alone, for other images
 talos/*.patch       applied to the siderolabs/talos checkout the initramfs is built from, if any
 imager/Dockerfile   the stock imager with this release's kernels, for first-install disk images
-extensions/drm/amdgpu/ the amdgpu extension, upstream's with talos-kernel's modules
-tests/              the imager image, the Talos build's tag, the amdgpu and daemon extensions and
+extensions/{drm/amdgpu,storage/zfs,nvidia-gpu/nvidia-modules/lts}/
+                    upstream's extensions with talos-kernel's modules
+tests/              the imager image, the Talos build's tag, the module and daemon extensions and
                     the nft image; CI runs them, daemons.sh only on a pull request that changes
                     the packaging
 docs/               per extension, and how the signed kernel gets in
@@ -69,7 +78,7 @@ make manifest                         # combine both arches into the tags nodes 
 make imager                           # publish the imager with both arches' kernels from
                                       # build/kernels (vmlinuz-<arch>, initramfs-<arch>.xz)
 tests/imager.sh                       # check make imager with stand-in kernels
-TEST_REGISTRY=localhost:5000 tests/amdgpu.sh # build the amdgpu extension, compare its modules
+TEST_REGISTRY=localhost:5000 tests/modules.sh zfs # build an extension of modules, compare them
 TEST_REGISTRY=localhost:5000 tests/nft.sh # build the nft image from a stand-in package
 TEST_REGISTRY=localhost:5000 tests/daemons.sh # build the extensions of DAEMONS_IMAGE's daemons
 ```
@@ -99,7 +108,8 @@ make release-installer push TARGET_ARCH=amd64 VERSION=<release tag> EXTRA=amdgpu
   INSTALLER_IMAGE=registry.example/talos-installer/amdgpu:<release tag, + as ->
 ```
 
-`EXTRA` names the extensions on top of the installer's own, `INSTALLER_IMAGE` the result.
+`EXTRA` names the extensions on top of the installer's own, `EXTRA_IMAGES` ones from elsewhere by
+image, such as the NVIDIA userspace, and `INSTALLER_IMAGE` the result.
 
 ## CI and releases
 

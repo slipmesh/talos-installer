@@ -35,8 +35,14 @@ jobs:
       - run: tests/imager.sh
       - run: tests/talos-tag.sh
 
-  # Builds the amdgpu extension, as a release does, and compares its modules with the kernel's.
-  amdgpu:
+  # Builds each extension of kernel modules, as a release does, and compares its modules with
+  # talos-kernel's.
+  modules:
+    name: ${{ matrix.extension }}
+    strategy:
+      fail-fast: false
+      matrix:
+        extension: [amdgpu, zfs, nvidia-open-gpu-kernel-modules-lts]
     runs-on: ubuntu-26.04
     services:
       registry:
@@ -53,7 +59,7 @@ jobs:
             [registry."localhost:5000"]
               http = true
               insecure = true
-      - run: tests/amdgpu.sh
+      - run: tests/modules.sh ${{ matrix.extension }}
         env:
           TEST_REGISTRY: localhost:5000
 

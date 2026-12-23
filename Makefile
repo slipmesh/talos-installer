@@ -31,6 +31,8 @@ UPSTREAM_EXTENSIONS_REF := $(TALOS_VERSION)
 KERNEL_TAG              := $(subst +,-,$(KERNEL_RELEASE))
 KERNEL_IMAGE            := ghcr.io/slipmesh/kernel:$(KERNEL_TAG)
 AMNEZIAWG_PKG           := ghcr.io/slipmesh/amneziawg-pkg:$(KERNEL_TAG)
+ZFS_PKG                 := ghcr.io/slipmesh/zfs-pkg:$(KERNEL_TAG)
+NVIDIA_PKG              := ghcr.io/slipmesh/nvidia-open-gpu-kernel-modules-lts-pkg:$(KERNEL_TAG)
 
 # PKGS is a `git describe` string; `git checkout` needs the object id from its tail.
 # Abbreviated, so it resolves locally but is never fetchable - see checkout-pkgs.
@@ -47,7 +49,7 @@ TAG ?= sha-$(shell git rev-parse HEAD 2>/dev/null)
 # EXTENSIONS are baked into the installer; EXTRA_EXTENSIONS are published for installers baked from a
 # release elsewhere (`make release-installer`). Each goes to $(REGISTRY)/$(EXTENSIONS_REPO)/<name>.
 EXTENSIONS         := amneziawg mesh router firewall
-EXTRA_EXTENSIONS   := amdgpu
+EXTRA_EXTENSIONS   := amdgpu zfs nvidia-open-gpu-kernel-modules-lts
 PUBLISHED_EXTENSIONS := $(EXTENSIONS) $(EXTRA_EXTENSIONS)
 EXTENSIONS_REPO    := talos-installer/extensions
 EXTENSION_IMAGES   := $(foreach e,$(EXTENSIONS),$(REGISTRY)/$(e):$(TAG)-$(TARGET_ARCH))
@@ -70,7 +72,8 @@ VERSION_firewall  := $(DAEMONS_SHORT)-$(TALOS_VERSION)-nft$(NFTABLES_VERSION)
 
 # bldr renders every pkg.yaml in the tree whichever target it builds, so each build gets them all.
 EXTENSION_ARGS := --build-arg=KERNEL=$(KERNEL_IMAGE) \
-                  --build-arg=AMNEZIAWG_PKG=$(AMNEZIAWG_PKG) --build-arg=DAEMONS=$(DAEMONS_IMAGE) \
+                  --build-arg=AMNEZIAWG_PKG=$(AMNEZIAWG_PKG) --build-arg=ZFS_PKG=$(ZFS_PKG) \
+                  --build-arg=NVIDIA_PKG=$(NVIDIA_PKG) --build-arg=DAEMONS=$(DAEMONS_IMAGE) \
                   --build-arg=NFTABLES_PKG=$(NFTABLES_PKG_IMAGE) --build-arg=BIRD_REV=$(BIRD_REV) \
                   --build-arg=BIRD_COMMIT=$(BIRD_COMMIT) --build-arg=BIRD_EXPORTER_REV=$(BIRD_EXPORTER_REV)
 
@@ -116,6 +119,8 @@ print-config: ## Show the resolved pins and image names.
 	@echo "talos            : $(TALOS_VERSION) (from kernel release $(KERNEL_RELEASE))"
 	@echo "kernel           : $(KERNEL_IMAGE)"
 	@echo "amneziawg-pkg    : $(AMNEZIAWG_PKG) (awg $(AWG_REF))"
+	@echo "zfs-pkg          : $(ZFS_PKG)"
+	@echo "nvidia-pkg       : $(NVIDIA_PKG)"
 	@echo "daemons          : $(DAEMONS_IMAGE)"
 	@echo "pkgs             : $(PKGS) (commit $(PKGS_COMMIT))"
 	@echo "extensions ref   : $(UPSTREAM_EXTENSIONS_REF)"
@@ -262,14 +267,16 @@ kernel-files: | $(OUT_DIR)
 # An installer of the published release VERSION with more of its extensions, for hosts whose hardware
 # the release's own installer does not drive: EXTRA names them, INSTALLER_IMAGE the result. It boots
 # the release's kernel and initramfs, taken from its imager, and pulls every extension from
-# $(REGISTRY)/$(EXTENSIONS_REPO). Run from a checkout of that release.
+# $(REGISTRY)/$(EXTENSIONS_REPO). EXTRA_IMAGES adds extensions from elsewhere by image; one with
+# kernel modules does not load here. Run from a checkout of that release.
 RELEASE_TAG    = $(subst +,-,$(VERSION))
 RELEASE_IMAGER = $(REGISTRY)/imager:$(RELEASE_TAG)
 EXTRA         ?=
+EXTRA_IMAGES  ?=
 
 .PHONY: release-installer
-release-installer: EXTENSION_IMAGES = $(foreach e,$(EXTENSIONS) $(EXTRA),$(REGISTRY)/$(EXTENSIONS_REPO)/$(e):$(RELEASE_TAG))
-release-installer: check-version release-kernel-files bake ## Bake VERSION's installer plus EXTRA as INSTALLER_IMAGE.
+release-installer: EXTENSION_IMAGES = $(foreach e,$(EXTENSIONS) $(EXTRA),$(REGISTRY)/$(EXTENSIONS_REPO)/$(e):$(RELEASE_TAG)) $(EXTRA_IMAGES)
+release-installer: check-version release-kernel-files bake ## Bake VERSION's installer plus EXTRA and EXTRA_IMAGES as INSTALLER_IMAGE.
 
 .PHONY: release-kernel-files
 release-kernel-files: | $(OUT_DIR)
