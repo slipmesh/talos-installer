@@ -121,8 +121,8 @@ talosctl -n <node> upgrade --image ghcr.io/slipmesh/talos-installer:<release tag
 
 ## Bumping
 
-Renovate opens the pull requests for BIRD and `bird_exporter`, and for a new version of nftables,
-libnftnl or libmnl, whose hashes are set by hand.
+Renovate opens the pull requests for BIRD, `bird_exporter` and the images they are built in, and for
+a new version of nftables, libnftnl or libmnl, whose hashes are set by hand.
 
 - **Talos patch:** release talos-kernel for it, then set `KERNEL_RELEASE` to that release. `AWG_REF`
   and `PKGS` follow: `make check-pins` names the values it expects. Every `talos/*.patch` has to

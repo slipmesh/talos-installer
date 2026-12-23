@@ -29,6 +29,12 @@
       "packageNameTemplate": "{{{lowercase depName}}}",
       "datasourceTemplate": "custom.netfilter",
       "extractVersionTemplate": "^{{{lowercase depName}}}-(?<version>[\\d.]+)\\.tar\\.(bz2|xz)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^extensions/.+/pkg\\.yaml$/"],
+      "matchStrings": ["- image: (?<depName>[a-z][^\\s:]*):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[0-9a-f]{64})"],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -36,6 +42,11 @@
       "matchDatasources": ["custom.netfilter"],
       "groupName": "nftables",
       "prBodyNotes": ["Paste the values of `make hashes`."]
+    },
+    {
+      "description": "Only an LTS release is stable to this versioning.",
+      "matchPackageNames": ["docker.io/library/ubuntu"],
+      "versioning": "ubuntu"
     }
   ]
 }
