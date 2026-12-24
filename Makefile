@@ -31,8 +31,6 @@ UPSTREAM_EXTENSIONS_REF := $(TALOS_VERSION)
 KERNEL_TAG              := $(subst +,-,$(KERNEL_RELEASE))
 KERNEL_IMAGE            := ghcr.io/slipmesh/kernel:$(KERNEL_TAG)
 AMNEZIAWG_PKG           := ghcr.io/slipmesh/amneziawg-pkg:$(KERNEL_TAG)
-ZFS_PKG                 := ghcr.io/slipmesh/zfs-pkg:$(KERNEL_TAG)
-NVIDIA_PKG              := ghcr.io/slipmesh/nvidia-open-gpu-kernel-modules-lts-pkg:$(KERNEL_TAG)
 
 # PKGS is a `git describe` string; `git checkout` needs the object id from its tail.
 # Abbreviated, so it resolves locally but is never fetchable - see checkout-pkgs.
@@ -48,9 +46,13 @@ TAG ?= sha-$(shell git rev-parse HEAD 2>/dev/null)
 
 # EXTENSIONS are baked into the installer; EXTRA_EXTENSIONS are published for installers baked from a
 # release elsewhere (`make release-installer`). Each goes to $(REGISTRY)/$(EXTENSIONS_REPO)/<name>.
-EXTENSIONS         := amneziawg mesh router firewall
-EXTRA_EXTENSIONS   := amdgpu zfs nvidia-open-gpu-kernel-modules-lts
-PUBLISHED_EXTENSIONS := $(EXTENSIONS) $(EXTRA_EXTENSIONS)
+# The extra ones are siderolabs' extensions of kernel modules, every one that checkout-extensions
+# pointed at talos-kernel's images. talos-kernel does not build the packages of the excluded ones.
+EXTENSIONS           := amneziawg mesh router firewall
+EXCLUDED_EXTENSIONS  := nonfree-kmod-nvidia-production hailort hailort-v5
+EXTRA_EXTENSIONS      = $(filter-out $(EXCLUDED_EXTENSIONS),$(sort $(shell \
+  grep -rl --include=pkg.yaml 'image: "ghcr.io/slipmesh/' $(EXTENSIONS_DIR) | xargs sed -n 's/^name: //p')))
+PUBLISHED_EXTENSIONS  = $(EXTENSIONS) $(EXTRA_EXTENSIONS)
 EXTENSIONS_REPO    := talos-installer/extensions
 EXTENSION_IMAGES   := $(foreach e,$(EXTENSIONS),$(REGISTRY)/$(e):$(TAG)-$(TARGET_ARCH))
 NFTABLES_PKG_IMAGE := $(REGISTRY)/nftables-pkg:$(TAG)-$(TARGET_ARCH)
@@ -71,9 +73,7 @@ VERSION_router    := $(DAEMONS_SHORT)-$(TALOS_VERSION)-bird$(BIRD_VERSION)
 VERSION_firewall  := $(DAEMONS_SHORT)-$(TALOS_VERSION)-nft$(NFTABLES_VERSION)
 
 # bldr renders every pkg.yaml in the tree whichever target it builds, so each build gets them all.
-EXTENSION_ARGS := --build-arg=KERNEL=$(KERNEL_IMAGE) \
-                  --build-arg=AMNEZIAWG_PKG=$(AMNEZIAWG_PKG) --build-arg=ZFS_PKG=$(ZFS_PKG) \
-                  --build-arg=NVIDIA_PKG=$(NVIDIA_PKG) --build-arg=DAEMONS=$(DAEMONS_IMAGE) \
+EXTENSION_ARGS := --build-arg=AMNEZIAWG_PKG=$(AMNEZIAWG_PKG) --build-arg=DAEMONS=$(DAEMONS_IMAGE) \
                   --build-arg=NFTABLES_PKG=$(NFTABLES_PKG_IMAGE) --build-arg=BIRD_REV=$(BIRD_REV) \
                   --build-arg=BIRD_COMMIT=$(BIRD_COMMIT) --build-arg=BIRD_EXPORTER_REV=$(BIRD_EXPORTER_REV)
 
@@ -119,8 +119,6 @@ print-config: ## Show the resolved pins and image names.
 	@echo "talos            : $(TALOS_VERSION) (from kernel release $(KERNEL_RELEASE))"
 	@echo "kernel           : $(KERNEL_IMAGE)"
 	@echo "amneziawg-pkg    : $(AMNEZIAWG_PKG) (awg $(AWG_REF))"
-	@echo "zfs-pkg          : $(ZFS_PKG)"
-	@echo "nvidia-pkg       : $(NVIDIA_PKG)"
 	@echo "daemons          : $(DAEMONS_IMAGE)"
 	@echo "pkgs             : $(PKGS) (commit $(PKGS_COMMIT))"
 	@echo "extensions ref   : $(UPSTREAM_EXTENSIONS_REF)"
@@ -202,14 +200,21 @@ checkout-pkgs: | $(BUILD_DIR) ## Fetch siderolabs/pkgs at PKGS and overlay pkgs/
 	@git -C $(PKGS_DIR) clean --quiet -fd
 	@cp -r pkgs/*/ $(PKGS_DIR)/
 
+# Upstream's extensions take the modules from siderolabs' kernel and its `-pkg` images, signed with a
+# key this kernel refuses, so those come from talos-kernel instead. The other images, such as
+# linux-firmware, stay siderolabs'.
+MODULE_IMAGE := \{\{ \.BUILD_ARG_PKGS_PREFIX \}\}/(kernel|[a-z0-9-]+-pkg):\{\{ \.BUILD_ARG_PKGS \}\}
+
 .PHONY: checkout-extensions
-checkout-extensions: | $(BUILD_DIR) ## Fetch siderolabs/extensions at the Talos release and overlay extensions/.
+checkout-extensions: | $(BUILD_DIR) ## Fetch siderolabs/extensions at the Talos release, take the modules from talos-kernel, overlay extensions/.
 	@if [ ! -d "$(EXTENSIONS_DIR)/.git" ]; then \
 	  git clone --filter=blob:none --quiet https://github.com/siderolabs/extensions.git $(EXTENSIONS_DIR); \
 	fi
 	@git -C $(EXTENSIONS_DIR) fetch --quiet --filter=blob:none origin tag $(UPSTREAM_EXTENSIONS_REF)
 	@git -C $(EXTENSIONS_DIR) checkout --quiet --force --detach $(UPSTREAM_EXTENSIONS_REF)
 	@git -C $(EXTENSIONS_DIR) clean --quiet -fd
+	@grep -rlE --include=pkg.yaml '$(MODULE_IMAGE)' $(EXTENSIONS_DIR) \
+	  | xargs sed -i -E 's#$(MODULE_IMAGE)#ghcr.io/slipmesh/\1:$(KERNEL_TAG)#'
 	@cp -r extensions/*/ $(EXTENSIONS_DIR)/
 
 .PHONY: checkout-talos
@@ -230,10 +235,13 @@ nftables-pkg: checkout-pkgs ## Build the static nft and push it to REGISTRY.
 	@$(MAKE) -C $(PKGS_DIR) docker-nftables-pkg PLATFORM=linux/$(TARGET_ARCH) \
 	  TARGET_ARGS="--tag=$(NFTABLES_PKG_IMAGE) --push=true $(NFTABLES_PKG_ARGS)"
 
+# build-extension <name>
+build-extension = echo "==> building $(REGISTRY)/$(1):$(TAG)-$(TARGET_ARCH) ($(VERSION_$(1)))"; \
+  $(MAKE) -C $(EXTENSIONS_DIR) docker-$(1) PLATFORM=linux/$(TARGET_ARCH) \
+    TARGET_ARGS="--tag=$(REGISTRY)/$(1):$(TAG)-$(TARGET_ARCH) --push=true $(EXTENSION_ARGS) --build-arg=VERSION=$(VERSION_$(1))"
+
 extension-%: checkout-extensions ## Build and push one extension: extension-amneziawg, -mesh, -router, -firewall.
-	@echo "==> building $(REGISTRY)/$*:$(TAG)-$(TARGET_ARCH) ($(VERSION_$*))"
-	@$(MAKE) -C $(EXTENSIONS_DIR) docker-$* PLATFORM=linux/$(TARGET_ARCH) \
-	  TARGET_ARGS="--tag=$(REGISTRY)/$*:$(TAG)-$(TARGET_ARCH) --push=true $(EXTENSION_ARGS) --build-arg=VERSION=$(VERSION_$*)"
+	@$(call build-extension,$*)
 
 extension-firewall: nftables-pkg
 
@@ -244,10 +252,15 @@ nft: nftables-pkg ## Build and push the image of the static nft and its notices.
 	  --tag=$(NFT_IMAGE) --push nft
 
 .PHONY: extensions
-extensions: $(addprefix extension-,$(PUBLISHED_EXTENSIONS)) ## Build and push the extensions, the extra ones too.
+extensions: $(addprefix extension-,$(EXTENSIONS)) extra-extensions ## Build and push the extensions, the extra ones too.
+
+.PHONY: extra-extensions
+extra-extensions: checkout-extensions ## Build and push siderolabs' extensions of kernel modules.
+	$(if $(EXTRA_EXTENSIONS),,$(error no extensions of kernel modules found in $(EXTENSIONS_DIR)))
+	@$(foreach e,$(EXTRA_EXTENSIONS),$(call build-extension,$(e));)
 
 .PHONY: extension-names
-extension-names: ## Print the published extensions as a JSON array.
+extension-names: checkout-extensions ## Print the published extensions as a JSON array.
 	@jq -cn '$$ARGS.positional' --args $(PUBLISHED_EXTENSIONS)
 
 .PHONY: installer
@@ -337,7 +350,7 @@ push: ## Push this arch's installer to REGISTRY.
 # The imager pulls the extensions from a container of its own, without the host's registry
 # credentials, so CI builds against a registry local to the job and copies the results out.
 .PHONY: publish
-publish: ## Copy this arch's extensions, installer and nft from REGISTRY to PUBLISH_REGISTRY.
+publish: checkout-extensions ## Copy this arch's extensions, installer and nft from REGISTRY to PUBLISH_REGISTRY.
 	@[ -n "$(PUBLISH_REGISTRY)" ] || { echo "PUBLISH_REGISTRY not set"; exit 1; }
 	@for pair in $(foreach e,$(PUBLISHED_EXTENSIONS),$(e)=$(EXTENSIONS_REPO)/$(e)) talos-installer=talos-installer $(NFT_NAME)=$(NFT_NAME); do \
 	  src=$(REGISTRY)/$${pair%%=*}:$(TAG)-$(TARGET_ARCH); dst=$(PUBLISH_REGISTRY)/$${pair#*=}:$(TAG)-$(TARGET_ARCH); \
@@ -345,7 +358,7 @@ publish: ## Copy this arch's extensions, installer and nft from REGISTRY to PUBL
 	done
 
 .PHONY: manifest
-manifest: ## Combine both arches' pushed installer, extensions and nft into multi-arch tags.
+manifest: checkout-extensions ## Combine both arches' pushed installer, extensions and nft into multi-arch tags.
 	@$(foreach i,talos-installer $(addprefix $(EXTENSIONS_REPO)/,$(PUBLISHED_EXTENSIONS)) $(NFT_NAME),docker buildx imagetools create -t $(REGISTRY)/$(i):$(TAG) $(foreach a,$(ARCHS),$(REGISTRY)/$(i):$(TAG)-$(a));)
 	@echo "upgrade a node with: talosctl -n <node> upgrade --image $(MANIFEST_IMAGE)"
 
