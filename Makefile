@@ -49,7 +49,7 @@ TAG ?= sha-$(shell git rev-parse HEAD 2>/dev/null)
 # The extra ones are siderolabs' extensions of kernel modules, every one that checkout-extensions
 # pointed at talos-kernel's images. talos-kernel does not build the packages of the excluded ones.
 EXTENSIONS           := amneziawg mesh router firewall
-EXCLUDED_EXTENSIONS  := nonfree-kmod-nvidia-production hailort hailort-v5 amazon-ena aws-neuron drbd gasket-driver mellanox-mstflint nvidia-open-gpu-kernel-modules-new-feature nvidia-open-gpu-kernel-modules-production nvidia-tegra-nvgpu px-fuse tenstorrent xdma-driver
+EXCLUDED_EXTENSIONS  := nonfree-kmod-nvidia-production hailort hailort-v5
 EXTRA_EXTENSIONS      = $(filter-out $(EXCLUDED_EXTENSIONS),$(sort $(shell \
   grep -rl --include=pkg.yaml 'image: "ghcr.io/slipmesh/' $(EXTENSIONS_DIR) | xargs sed -n 's/^name: //p')))
 PUBLISHED_EXTENSIONS  = $(EXTENSIONS) $(EXTRA_EXTENSIONS)
