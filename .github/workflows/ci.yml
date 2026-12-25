@@ -35,15 +35,19 @@ jobs:
       - run: tests/imager.sh
       - run: tests/talos-tag.sh
 
-  # Builds each extension of kernel modules, as a release does, and compares its modules with
-  # talos-kernel's.
+  # Builds siderolabs' extensions of kernel modules, as a release does, and checks that talos-kernel's
+  # key signed the modules.
   modules:
-    name: ${{ matrix.extension }}
+    name: modules (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
-        extension: [amdgpu, zfs, nvidia-open-gpu-kernel-modules-lts]
-    runs-on: ubuntu-26.04
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
     services:
       registry:
         image: registry:3
@@ -59,7 +63,7 @@ jobs:
             [registry."localhost:5000"]
               http = true
               insecure = true
-      - run: tests/modules.sh ${{ matrix.extension }}
+      - run: tests/modules.sh ${{ matrix.arch }}
         env:
           TEST_REGISTRY: localhost:5000
 

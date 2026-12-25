@@ -10,20 +10,20 @@ installer image that nodes upgrade to:
 | `router` | `ext-router` with a static BIRD and bird_exporter | [router.md](docs/router.md) |
 | `firewall` | the nftables ruleset service with a static `nft` | [firewall.md](docs/firewall.md) |
 
-A release also publishes extensions for hardware the installer does not drive, which it does not
-bake in:
+A release also publishes, without baking them in, the extensions of
+[siderolabs/extensions](https://github.com/siderolabs/extensions) that carry kernel modules, such as
+`amdgpu`, `i915`, `zfs`, `drbd`, `btrfs` and `nvidia-open-gpu-kernel-modules-lts`. This kernel refuses
+the modules in siderolabs' own images of them, so here they are built with talos-kernel's.
+`make extension-names` lists them, and how to use one is in upstream's README of it. Extensions
+without kernel modules work as siderolabs publishes them.
 
-| extension | carries | for |
-| --- | --- | --- |
-| `amdgpu` | the amdgpu and amdxcp modules from talos-kernel's kernel, and the amdgpu firmware of the Talos release's linux-firmware | hosts with an AMD GPU, integrated ones included |
-| `zfs` | the zfs and spl modules of talos-kernel's `zfs-pkg`, the ZFS utilities and the service that imports the pools | hosts with ZFS pools |
-| `nvidia-open-gpu-kernel-modules-lts` | NVIDIA's open modules of the LTS driver, from talos-kernel, `nvidia-uvm` for CUDA included | hosts with an NVIDIA GPU, Turing or newer |
+Three are not published, since the licences of what they carry do not let anyone republish it:
+`nonfree-kmod-nvidia-production`, `hailort` and `hailort-v5`.
 
 The NVIDIA modules need the driver's userspace of the same version, which siderolabs publishes as
-`ghcr.io/siderolabs/nvidia-container-toolkit-lts:<driver version>`. Which modules to load and how to
-run CUDA is in the READMEs of upstream's
-[zfs](https://github.com/siderolabs/extensions/tree/main/storage/zfs) and
-[nvidia-container-toolkit](https://github.com/siderolabs/extensions/tree/main/nvidia-gpu/nvidia-container-toolkit).
+`ghcr.io/siderolabs/nvidia-container-toolkit-<branch>:<driver version>`. See upstream's
+[nvidia-container-toolkit](https://github.com/siderolabs/extensions/tree/main/nvidia-gpu/nvidia-container-toolkit)
+for CUDA.
 
 Every extension of a release is published for both arches as
 `ghcr.io/slipmesh/talos-installer/extensions/<name>:<release tag, + as ->`. A host that needs one
@@ -31,8 +31,8 @@ takes an installer baked from the release with it, see "An installer with more e
 
 The inputs come by pin from two other repositories, built there and never rebuilt here:
 
-- [talos-kernel](https://github.com/slipmesh/talos-kernel): the signed kernel and the
-  `amneziawg-pkg` module package, named by `KERNEL_RELEASE`. See
+- [talos-kernel](https://github.com/slipmesh/talos-kernel): the signed kernel and the packages of
+  out-of-tree modules, named by `KERNEL_RELEASE`. See
   [kernel-signing.md](docs/kernel-signing.md) for how both reach the installer untouched.
 - [talos-extensions](https://github.com/slipmesh/talos-extensions): the `mesh`, `router` and
   `firewall` daemons with their extension-service specs, in the image `DAEMONS_IMAGE` pins by
@@ -54,8 +54,6 @@ pkgs/nftables-pkg/  overlaid onto the siderolabs/pkgs checkout, builds the stati
 nft/Dockerfile      the static nft and its notices alone, for other images
 talos/*.patch       applied to the siderolabs/talos checkout the initramfs is built from, if any
 imager/Dockerfile   the stock imager with this release's kernels, for first-install disk images
-extensions/{drm/amdgpu,storage/zfs,nvidia-gpu/nvidia-modules/lts}/
-                    upstream's extensions with talos-kernel's modules
 tests/              the imager image, the Talos build's tag, the module and daemon extensions and
                     the nft image; CI runs them, daemons.sh only on a pull request that changes
                     the packaging
@@ -78,7 +76,7 @@ make manifest                         # combine both arches into the tags nodes 
 make imager                           # publish the imager with both arches' kernels from
                                       # build/kernels (vmlinuz-<arch>, initramfs-<arch>.xz)
 tests/imager.sh                       # check make imager with stand-in kernels
-TEST_REGISTRY=localhost:5000 tests/modules.sh zfs # build an extension of modules, compare them
+TEST_REGISTRY=localhost:5000 tests/modules.sh amd64 # build the extra extensions, check the signing key
 TEST_REGISTRY=localhost:5000 tests/nft.sh # build the nft image from a stand-in package
 TEST_REGISTRY=localhost:5000 tests/daemons.sh # build the extensions of DAEMONS_IMAGE's daemons
 ```
@@ -137,7 +135,8 @@ a new version of nftables, libnftnl or libmnl, whose hashes are set by hand.
 - **Talos patch:** release talos-kernel for it, then set `KERNEL_RELEASE` to that release. `AWG_REF`
   and `PKGS` follow: `make check-pins` names the values it expects. Every `talos/*.patch` has to
   apply to the new release, `make checkout-talos` fails otherwise; drop a patch once the release
-  carries the fix.
+  carries the fix. An extension whose package that kernel release lacks fails `tests/modules.sh`:
+  name it in `EXCLUDED_EXTENSIONS` until talos-kernel builds it again.
 - **Daemons:** set `DAEMONS_IMAGE` to a newer `ghcr.io/slipmesh/talos-extensions` tag with its
   digest, from `docker buildx imagetools inspect <image>:<tag>`.
 - **nftables, libnftnl, libmnl:** set the version, run `make hashes`, paste the values back.
