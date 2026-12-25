@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.15.0+sm.2] - 2026-12-25
+
+### Added ✨
+
+- Publish every siderolabs extension of kernel modules (#126)
+
+### Build system 🛠️
+
+- Update docker.io/library/ubuntu:26.04 docker digest to a8417de (release-1.15) (#124)
+
+### CI/CD ⚙️
+
+- Pin actions/checkout by commit (#118)
+
 ## [1.15.0+sm.1] - 2026-12-23
 
 ### Added ✨
