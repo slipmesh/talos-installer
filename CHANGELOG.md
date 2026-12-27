@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.14.9+sm.2] - 2026-12-27
+
+### Build system 🛠️
+
+- Update docker.io/library/ubuntu:26.04 docker digest to a8417de (release-1.14) (#122)
+- Update non-major (release-1.14) (patch) (#123)
+- Take the daemons from talos-extensions v1.14.5+sm.6 (#128)
+
+### CI/CD ⚙️
+
+- Pin actions/checkout by commit (#119)
+
 ## [1.14.9+sm.1] - 2026-12-22
 
 ### Build system 🛠️
