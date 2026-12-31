@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [1.14.9+sm.3] - 2026-12-31
+
+### Fixed 🐛
+
+- Take the kernel with the fix for CVE-2026-157840 (#130)
+
 ## [1.14.9+sm.2] - 2026-12-27
 
 ### Build system 🛠️
